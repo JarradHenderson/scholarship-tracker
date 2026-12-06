@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 import { DEMO, session, call, login, uploadProof, proofUrl, resetDemo } from './api.js';
-import { STATUSES, SUBMITTED, RULES, settingsMap, num, yes } from './ledger.js';
+import { STATUSES, SUBMITTED, RULES, settingsMap, num, yes, confirmedWin, pendingWin } from './ledger.js';
 import { dressSvg, dressStyle, emptyHanger, doodleFlower, styleNames } from './dresses.js';
 import { QUOTES } from './quotes.js';
 
@@ -120,7 +120,7 @@ function render() {
   if (!state.data) return;
   const d = state.data;
   const approved = d.scholarships.filter((s) => s.approval === 'Approved').length;
-  const pending = d.scholarships.filter((s) => s.approval === 'Pending').length;
+  const pending = d.scholarships.filter((s) => s.approval === 'Pending' || pendingWin(s)).length;
   const tabs = [['feed', 'Feed'], ['calendar', 'Calendar'], ['closet', 'Closet'], ['scholarships', 'Scholarships'], ['money', 'Money'], ...(isAdmin() ? [['parents', `Parents${pending ? ` <b class="badge">${pending}</b>` : ''}`]] : [])];
   if (!tabs.some(([k]) => k === state.tab)) state.tab = 'feed';
 
@@ -167,7 +167,7 @@ function timeAgo(ts) {
 }
 
 function dressState(s) {
-  if (s.approval === 'Approved') return s.status === 'Won' ? 'won' : 'approved';
+  if (s.approval === 'Approved') return confirmedWin(s) ? 'won' : 'approved';
   return s.approval === 'Rejected' ? 'returned' : 'pending';
 }
 
@@ -185,7 +185,8 @@ function feedEvents() {
     if (s.approval === 'Approved' && s.approvedAt) ev.push({ key: 'approved', date: s.approvedAt, s, actor: s.approvedBy || 'A parent' });
     if (s.approval === 'Rejected') ev.push({ key: 'returned', date: s.updatedAt, s, actor: s.approvedBy || 'A parent' });
     if (s.finalistAt) ev.push({ key: 'finalist', date: s.finalistAt, s, actor: who });
-    if (s.status === 'Won' && s.wonAt) ev.push({ key: 'won', date: s.wonAt, s, actor: who });
+    if (confirmedWin(s)) ev.push({ key: 'won', date: s.winConfirmedAt || s.wonAt, s, actor: s.winConfirmedBy || 'A parent' });
+    if (s.status === 'Won' || s.winConfirm === 'Declined' || confirmedWin(s)) if (s.wonAt || s.winConfirm === 'Declined') ev.push({ key: 'claim', date: s.wonAt || s.updatedAt, s, actor: who });
   }
   for (const e of d.ledger) if (e.kind === 'challenge') ev.push({ key: 'bonus', date: e.date, e, actor: 'Mom and Dad' });
   const st = d.streak;
@@ -202,7 +203,8 @@ const VERBS = {
   approved: 'approved a submission',
   returned: 'sent a submission back',
   finalist: 'is a finalist',
-  won: 'WON a scholarship',
+  won: 'confirmed a WIN',
+  claim: 'reported a win',
   bonus: 'unlocked a bonus',
   streak: 'is on a streak',
 };
@@ -227,6 +229,16 @@ function postHtml(x) {
       <div class="chips">${s.amount ? `<span class="chip-lg">${money(num(s.amount))}</span>` : ''}${s.deadline ? `<span class="chip-lg ${open(s) && daysUntil(s.deadline) <= 7 && daysUntil(s.deadline) >= 0 ? 'hot' : ''}">Due ${fmtDate(s.deadline)}</span>` : ''}${yes(s.local) ? '<span class="chip-lg">Local</span>' : ''}<span class="chip-lg">${esc(s.status)}</span></div>
       ${s.requirements ? `<p class="muted small">Needs: ${esc(s.requirements)}</p>` : ''}
     </div>`;
+  } else if (x.key === 'claim') {
+    const line = confirmedWin(s) ? `Confirmed by ${esc(s.winConfirmedBy || 'a parent')}.`
+      : s.winConfirm === 'Declined' ? `Not confirmed yet${s.winNote ? `: \u201C${esc(s.winNote)}\u201D` : '.'}`
+        : `Award of <b>${money(num(s.awardAmount || s.amount))}</b>. Waiting for a parent to confirm.`;
+    tag = confirmedWin(s) ? 'Confirmed' : s.winConfirm === 'Declined' ? 'Not confirmed' : 'Needs confirming';
+    body = `<div class="post-card dress-post claim">
+      <button class="post-dress" data-action="edit" data-id="${s.id}" aria-label="Open ${esc(s.name)}">${dressSvg(s.id, dressState(s))}</button>
+      <div><p class="post-title">${esc(s.name)}</p><p>${line}</p>
+      ${pendingWin(s) && isAdmin() ? `<div class="post-actions"><button class="btn primary small" data-action="confirm-win" data-id="${s.id}">Confirm win</button><button class="btn ghost small" data-action="decline-win" data-id="${s.id}">Not yet</button></div>` : ''}
+      </div></div>`;
   } else if (['submitted', 'approved', 'finalist', 'won', 'returned'].includes(x.key)) {
     const st = x.key === 'won' ? 'won' : x.key === 'submitted' ? dressState(s) : x.key === 'returned' ? 'returned' : dressState(s);
     const line = {
@@ -270,7 +282,7 @@ function profileCard() {
   const d = state.data;
   const st = d.streak;
   const approved = d.scholarships.filter((s) => s.approval === 'Approved');
-  const wins = d.scholarships.filter((s) => s.status === 'Won').length;
+  const wins = d.scholarships.filter(confirmedWin).length;
   const grid = approved.slice().sort((a, b) => String(b.approvedAt).localeCompare(String(a.approvedAt))).slice(0, 6);
   const t = d.totals;
   return `<section class="card profile">
@@ -345,12 +357,12 @@ function viewFeed() {
   const d = state.data;
   const soon = d.scholarships.filter((s) => open(s) && s.deadline && daysUntil(s.deadline) >= 0 && daysUntil(s.deadline) <= 7)
     .sort((a, b) => a.deadline.localeCompare(b.deadline));
-  const pending = d.scholarships.filter((s) => s.approval === 'Pending');
+  const pending = d.scholarships.filter((s) => s.approval === 'Pending' || pendingWin(s));
   const events = feedEvents();
   const shown = events.slice(0, state.feedLimit || 25);
   return `
   ${soon.length ? `<div class="alert">${doodleFlower(22)}<div><b>${soon.length} deadline${soon.length > 1 ? 's' : ''} this week.</b> ${soon.map((s) => `${esc(s.name)} <span class="when">${whenText(s.deadline)}</span>`).join(' · ')}</div></div>` : ''}
-  ${isAdmin() && pending.length ? `<a class="alert soft" href="#parents" data-tab="parents"><b>${pending.length} submission${pending.length > 1 ? 's' : ''} waiting for your approval.</b> Approve right in the feed or on the Parents tab.</a>` : ''}
+  ${isAdmin() && pending.length ? `<a class="alert soft" href="#parents" data-tab="parents"><b>${pending.length} item${pending.length > 1 ? 's' : ''} waiting for you.</b> Approve submissions and confirm wins right in the feed or on the Parents tab.</a>` : ''}
   <div class="feed-layout">
     <aside class="side-left">${profileCard()}</aside>
     <section class="feed-col">
@@ -475,8 +487,8 @@ function closetCard() {
   for (let i = 0; i < slots; i++) {
     const s = subs[i];
     if (!s) { hangers.push(`<div class="hanger">${emptyHanger()}<span class="tag empty-tag">#${i + 1}</span></div>`); continue; }
-    const st = s.approval === 'Approved' ? (s.status === 'Won' ? 'won' : 'approved') : s.approval === 'Rejected' ? 'returned' : 'pending';
-    hangers.push(`<button class="hanger ${st}" data-action="edit" data-id="${s.id}" title="${esc(s.name)}">${dressSvg(s.id, st)}<span class="tag">${esc(s.name)}</span><span class="style-name">${esc(dressStyle(s.id, st))}</span>${s.status === 'Finalist' ? '<span class="ribbon">finalist</span>' : ''}${s.status === 'Won' ? '<span class="ribbon gold">won</span>' : ''}</button>`);
+    const st = dressState(s);
+    hangers.push(`<button class="hanger ${st}" data-action="edit" data-id="${s.id}" title="${esc(s.name)}">${dressSvg(s.id, st)}<span class="tag">${esc(s.name)}</span><span class="style-name">${esc(dressStyle(s.id, st))}</span>${s.status === 'Finalist' ? '<span class="ribbon">finalist</span>' : ''}${confirmedWin(s) ? '<span class="ribbon gold">won</span>' : pendingWin(s) ? '<span class="ribbon">won?</span>' : ''}</button>`);
   }
   const approved = subs.filter((s) => s.approval === 'Approved').length;
   return `
@@ -543,7 +555,7 @@ function rowHtml(s) {
   return `<tr>
     <td><div class="s-name">${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name)}${yes(s.local) ? ' <span class="pill">local</span>' : ''}</div>
       <div class="muted small">${esc(s.sponsor)}${s.requirements ? ` · ${esc(s.requirements)}` : ''}</div></td>
-    <td>${s.status === 'Won' ? `<b class="pink">${money(num(s.awardAmount || s.amount))}</b>` : s.amount ? money(num(s.amount)) : '<span class="muted">TBD</span>'}</td>
+    <td>${s.status === 'Won' ? `<b class="pink">${money(num(s.awardAmount || s.amount))}</b>${pendingWin(s) ? '<div class="small muted">awaiting confirmation</div>' : ''}` : s.amount ? money(num(s.amount)) : '<span class="muted">TBD</span>'}</td>
     <td class="${urgent ? 'urgent-text' : ''}">${s.deadline ? `${fmtDate(s.deadline)}<div class="small">${open(s) ? whenText(s.deadline) : ''}</div>` : '<span class="muted">none</span>'}</td>
     <td><select data-action="status" data-id="${s.id}" class="status-select st-${slug(s.status)}">${STATUSES.map((x) => `<option ${x === s.status ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
     <td>${approval}</td>
@@ -583,7 +595,17 @@ function viewParents() {
   const d = state.data;
   const s = settings();
   const pending = d.scholarships.filter((x) => x.approval === 'Pending');
+  const wins = d.scholarships.filter(pendingWin);
   return `
+  <section class="card">
+    <div class="card-head"><h2 class="marker">Confirm wins</h2><p class="muted">A win counts toward the goal and triggers bonuses only after a parent confirms it.</p></div>
+    ${wins.length ? `<ul class="approvals">${wins.map((x) => `<li>
+      <div><b>${esc(x.name)}</b><div class="muted small">Reported ${fmtStamp(x.wonAt)} · award ${money(num(x.awardAmount || x.amount))}</div></div>
+      <button class="btn primary small" data-action="confirm-win" data-id="${x.id}">Confirm win</button>
+      <button class="btn ghost small" data-action="decline-win" data-id="${x.id}">Not yet</button>
+    </li>`).join('')}</ul>` : '<p class="muted empty-note">No wins waiting.</p>'}
+  </section>
+
   <section class="card">
     <div class="card-head"><h2 class="marker">Approve submissions</h2><p class="muted">Check the proof. Approval adds the dress and the ${money(num(s.giftPerSubmission))} gift.</p></div>
     ${pending.length ? `<ul class="approvals">${pending.map((x) => `<li>
@@ -694,6 +716,16 @@ function sendBackDialog(s) {
   </form>`);
 }
 
+function declineWinDialog(s) {
+  showDialog(`
+  <form data-form="decline-win" data-id="${s.id}" class="form">
+    <h2 class="marker">Not confirmed yet</h2>
+    <p>Tell ${esc(CONFIG.studentName)} what you need to confirm <b>${esc(s.name)}</b>, like the award letter. The status goes back to ${s.finalistAt ? 'Finalist' : 'Submitted'} until she reports it again.</p>
+    <label>Note<textarea name="note" rows="3" required placeholder="Please upload the award letter or email."></textarea></label>
+    <div class="dlg-actions"><span class="grow"></span><button class="btn primary" type="submit">Send note</button></div>
+  </form>`);
+}
+
 function downloadIcs() {
   const list = state.data.scholarships.filter((s) => open(s) && s.deadline && daysUntil(s.deadline) >= 0);
   if (!list.length) return toast('No open deadlines to export.');
@@ -750,6 +782,12 @@ document.addEventListener('click', async (e) => {
     }
     case 'approve': return run(() => call('PATCH', `/scholarships/${id}`, { approval: 'Approved', approvalNote: '' }), 'Approved. A new dress is in the closet.');
     case 'send-back': return sendBackDialog(s);
+    case 'confirm-win': {
+      const out = await run(() => call('PATCH', `/scholarships/${id}`, { winConfirm: 'Confirmed' }), 'Win confirmed. The award now counts toward the goal.');
+      if (out) confetti();
+      return;
+    }
+    case 'decline-win': return declineWinDialog(s);
     case 'delete':
       if (!window.confirm(`Delete ${s.name}?`)) return;
       dlg.close();
@@ -811,11 +849,14 @@ document.addEventListener('submit', async (e) => {
     }
     case 'won':
       dlg.close();
-      await run(() => call('PATCH', `/scholarships/${id}`, { status: 'Won', awardAmount: f.awardAmount }), 'Congratulations! The award counts toward the goal.');
+      await run(() => call('PATCH', `/scholarships/${id}`, { status: 'Won', awardAmount: f.awardAmount }), isAdmin() ? 'Win confirmed. The award counts toward the goal.' : 'Congratulations! Sent to Mom and Dad to confirm.');
       return confetti();
     case 'send-back':
       dlg.close();
       return run(() => call('PATCH', `/scholarships/${id}`, { approval: 'Rejected', approvalNote: f.note }), 'Sent back with your note.');
+    case 'decline-win':
+      dlg.close();
+      return run(() => call('PATCH', `/scholarships/${id}`, { winConfirm: 'Declined', winNote: f.note }), 'Sent back with your note.');
     case 'settings':
       return run(() => call('PATCH', '/settings', { ...f, revealBonuses: f.revealBonuses ? 'yes' : 'no' }), 'Rewards saved.');
     case 'challenge':

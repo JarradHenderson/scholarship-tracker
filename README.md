@@ -10,6 +10,7 @@ A scholarship tracker with a *27 Dresses* theme. Every submitted application bec
 - **Paste a link, get a row.** Hendrix pastes a scholarship link. The backend reads the page and fills in name, sponsor, amount, deadline and requirements. She reviews and saves, and a row lands in the Google Sheet.
 - **Deadline calendar.** A month calendar on the main screen, a "Next up" countdown list, a red banner for anything due within 7 days, and a one-click export to a phone calendar with reminders 3 days and 1 day before.
 - **Proof and approval.** To mark an application Submitted, Hendrix uploads proof (screenshot, PDF or email). A parent views the proof and approves it or sends it back with a note. Only approved submissions earn the $10 graduation gift.
+- **Win confirmation.** Hendrix can mark a scholarship Won and enter the award. It shows as "needs confirming" until a parent confirms it in the feed or on the Parents tab. Only confirmed wins count toward the goal or trigger bonuses. "Not yet" sends it back with a note.
 - **Statuses.** Researching, In progress, Submitted, Finalist, Won, Not selected. Not selected changes nothing; the gift stays.
 - **Rewards.** $10 per approved submission (editable). A finalist bonus and a win bonus percentage, both hidden from Hendrix until you reveal them.
 - **Bonus challenges.** Parents create challenges such as "next win gets 20%" or "$50 for two local wins". Each can be shown or kept as a mystery card.

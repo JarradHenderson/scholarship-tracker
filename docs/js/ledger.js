@@ -9,6 +9,7 @@ export const SCHOLARSHIP_COLUMNS = [
   'status', 'proofKey', 'proofName', 'submittedAt', 'approval', 'approvedBy',
   'approvedAt', 'approvalNote', 'finalistAt', 'awardAmount', 'wonAt', 'notes',
   'createdBy', 'createdAt', 'updatedAt', 'cheers',
+  'winConfirm', 'winConfirmedBy', 'winConfirmedAt', 'winNote',
 ];
 export const CHALLENGE_COLUMNS = [
   'id', 'title', 'description', 'rule', 'n', 'value', 'valueType', 'hidden', 'active', 'createdAt',
@@ -33,6 +34,10 @@ export const RULES = {
   streak_weeks: 'Keep a weekly submission streak for N weeks',
   manual: 'Award now (manual bonus)',
 };
+
+// A win counts only after a parent confirms it.
+export const confirmedWin = (x) => x.status === 'Won' && x.winConfirm === 'Confirmed';
+export const pendingWin = (x) => x.status === 'Won' && x.winConfirm !== 'Confirmed';
 
 export const num = (v) => {
   const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, ''));
@@ -65,7 +70,7 @@ export function computeLedger(scholarships, challenges, settingRows) {
     if (x.finalistAt && finalistBonus > 0) {
       entries.push({ date: x.finalistAt, kind: 'finalist', label: 'Finalist bonus', scholarship: x.name, scholarshipId: x.id, amount: finalistBonus, source: 'Family', hidden: true });
     }
-    if (x.status === 'Won') {
+    if (confirmedWin(x)) {
       const award = num(x.awardAmount || x.amount);
       if (award > 0) {
         entries.push({ date: x.wonAt, kind: 'award', label: 'Scholarship award', scholarship: x.name, scholarshipId: x.id, amount: award, source: 'Scholarship', hidden: false });
@@ -95,7 +100,7 @@ export function evaluateChallenge(c, scholarships) {
   const value = num(c.value);
   const pct = c.valueType === 'percent';
   const byDate = (key) => scholarships.filter((x) => after(x[key], c.createdAt)).sort((a, b) => String(a[key]).localeCompare(String(b[key])));
-  const wins = byDate('wonAt').filter((x) => x.status === 'Won');
+  const wins = byDate('wonAt').filter(confirmedWin);
 
   switch (c.rule) {
     case 'next_win': {
@@ -259,7 +264,7 @@ export function applyUpdate(current, patch, user, now) {
   const next = { ...current };
   const admin = user.role === 'admin';
   const editable = ['name', 'sponsor', 'url', 'amount', 'deadline', 'requirements', 'local', 'notes', 'status', 'proofKey', 'proofName', 'awardAmount'];
-  if (admin) editable.push('approval', 'approvalNote');
+  if (admin) editable.push('approval', 'approvalNote', 'winConfirm', 'winNote');
   for (const k of editable) if (k in patch) next[k] = patch[k] == null ? '' : String(patch[k]);
 
   if (next.status && !STATUSES.includes(next.status)) throw httpError(400, 'Unknown status');
@@ -276,8 +281,18 @@ export function applyUpdate(current, patch, user, now) {
   if (next.status === 'Won') {
     if (!next.wonAt) next.wonAt = now;
     if (!num(next.awardAmount)) next.awardAmount = next.amount;
+    const claimChanged = current.status !== 'Won' || ('awardAmount' in patch && String(patch.awardAmount) !== String(current.awardAmount));
+    if (admin && (patch.winConfirm === 'Confirmed' || (claimChanged && !('winConfirm' in patch)))) {
+      next.winConfirm = 'Confirmed'; next.winConfirmedBy = user.name; next.winConfirmedAt = now; next.winNote = '';
+    } else if (admin && patch.winConfirm === 'Declined') {
+      next.status = current.finalistAt ? 'Finalist' : 'Submitted';
+      next.wonAt = ''; next.winConfirm = 'Declined'; next.winConfirmedBy = user.name; next.winConfirmedAt = '';
+    } else if (!admin && claimChanged) {
+      next.winConfirm = 'Pending'; next.winConfirmedBy = ''; next.winConfirmedAt = ''; next.winNote = '';
+    }
   } else if (current.status === 'Won') {
     next.wonAt = '';
+    if (next.winConfirm !== 'Declined') { next.winConfirm = ''; next.winConfirmedBy = ''; next.winConfirmedAt = ''; }
   }
   if (admin && 'approval' in patch && patch.approval !== current.approval) {
     next.approvedBy = user.name;
