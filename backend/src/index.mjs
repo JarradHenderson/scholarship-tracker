@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import {
   SCHOLARSHIP_COLUMNS, CHALLENGE_COLUMNS, SETTINGS_COLUMNS, DEFAULT_SETTINGS, RULES,
-  buildView, applyUpdate, extractFromHtml, httpError, newId,
+  buildView, applyUpdate, extractFromHtml, httpError, newId, toggleCheer,
 } from './ledger.js';
 import { ensureTabs, readTab, writeRow, deleteRow } from './sheets.mjs';
 import { presignS3 } from './s3presign.mjs';
@@ -68,6 +68,10 @@ async function route(method, path, body, user) {
     if (method === 'DELETE' && parts.length === 2) {
       if (!admin && current.approval === 'Approved') throw httpError(403, 'Only a parent can delete an approved submission.');
       await deleteRow(TABS.scholarships, current);
+      return loadView(user);
+    }
+    if (method === 'POST' && parts[2] === 'cheer') {
+      await writeRow(TABS.scholarships, toggleCheer(current, String(body.event || '').slice(0, 40), user.name));
       return loadView(user);
     }
     if (method === 'POST' && parts[2] === 'proof-upload') {

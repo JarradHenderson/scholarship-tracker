@@ -1,7 +1,7 @@
 // Talks to the Lambda API, or to a local demo store when no API URL is set.
 import { CONFIG } from '../config.js';
 import {
-  SCHOLARSHIP_COLUMNS, DEFAULT_SETTINGS, RULES, buildView, applyUpdate, httpError, newId,
+  SCHOLARSHIP_COLUMNS, DEFAULT_SETTINGS, RULES, buildView, applyUpdate, httpError, newId, toggleCheer,
 } from './ledger.js';
 
 export const DEMO = !CONFIG.apiUrl;
@@ -86,15 +86,17 @@ function seed() {
       s({ name: 'Lakeside Rotary Club Scholarship', sponsor: 'Lakeside Rotary', amount: '2500', deadline: day(4), requirements: 'essay, recommendation letter', local: 'yes', status: 'In progress' }),
       s({ name: 'Future Leaders Essay Award', sponsor: 'Civic Writers Fund', amount: '5000', deadline: day(11), requirements: 'essay, transcript, GPA 3.5+', status: 'Researching' }),
       s({ name: 'STEM Horizons Scholarship', sponsor: 'Horizons Foundation', amount: '10000', deadline: day(19), requirements: 'essay, video, test scores', status: 'Researching' }),
-      s({ name: 'Hometown Credit Union Award', sponsor: 'Hometown CU', amount: '1000', deadline: day(-12), requirements: 'essay', local: 'yes', status: 'Won', proofKey: 'demo/receipt.png', proofName: 'receipt.png', submittedAt: ts(-30), approval: 'Approved', approvedBy: 'Mom', approvedAt: ts(-29), awardAmount: '1000', wonAt: ts(-3) }),
-      s({ name: 'Community Arts Grant', sponsor: 'County Arts Council', amount: '1500', deadline: day(-6), requirements: 'portfolio, essay', local: 'yes', status: 'Finalist', proofKey: 'demo/confirm.pdf', proofName: 'confirm.pdf', submittedAt: ts(-14), approval: 'Approved', approvedBy: 'Dad', approvedAt: ts(-13), finalistAt: ts(-2) }),
-      s({ name: 'National Merit Writing Prize', sponsor: 'Merit Writing Society', amount: '3000', deadline: day(-20), requirements: 'essay', status: 'Not selected', proofKey: 'demo/email.png', proofName: 'email.png', submittedAt: ts(-25), approval: 'Approved', approvedBy: 'Dad', approvedAt: ts(-24) }),
+      s({ name: 'Hometown Credit Union Award', sponsor: 'Hometown CU', amount: '1000', deadline: day(-12), requirements: 'essay', local: 'yes', status: 'Won', proofKey: 'demo/receipt.png', proofName: 'receipt.png', submittedAt: ts(-22), approval: 'Approved', approvedBy: 'Mom', approvedAt: ts(-21), awardAmount: '1000', wonAt: ts(-3), cheers: '{"won":["Mom","Dad"],"approved":["Hendrix"]}' }),
+      s({ name: 'Community Arts Grant', sponsor: 'County Arts Council', amount: '1500', deadline: day(-6), requirements: 'portfolio, essay', local: 'yes', status: 'Finalist', proofKey: 'demo/confirm.pdf', proofName: 'confirm.pdf', submittedAt: ts(-15), approval: 'Approved', approvedBy: 'Dad', approvedAt: ts(-14), finalistAt: ts(-2), cheers: '{"finalist":["Mom"]}' }),
+      s({ name: 'National Merit Writing Prize', sponsor: 'Merit Writing Society', amount: '3000', deadline: day(-20), requirements: 'essay', status: 'Not selected', proofKey: 'demo/email.png', proofName: 'email.png', submittedAt: ts(-8), approval: 'Approved', approvedBy: 'Dad', approvedAt: ts(-7) }),
       s({ name: 'Women in Leadership Scholarship', sponsor: 'Leadership Circle', amount: '2000', deadline: day(-2), requirements: 'essay, resume', status: 'Submitted', proofKey: 'demo/screenshot.png', proofName: 'screenshot.png', submittedAt: ts(-1), approval: 'Pending' }),
+      s({ name: 'Youth Volunteer Service Award', sponsor: 'County Volunteer Center', amount: '500', deadline: day(-1), requirements: 'community service', local: 'yes', status: 'Submitted', proofKey: 'demo/confirmation.png', proofName: 'confirmation.png', submittedAt: ts(-1), approval: 'Approved', approvedBy: 'Mom', approvedAt: ts(0), createdAt: ts(-10) }),
       s({ name: 'Green Futures Environmental Award', sponsor: 'Green Futures', amount: '750', deadline: day(27), requirements: 'community service, essay', status: 'Researching' }),
     ],
     challenges: [
       { id: newId('c'), title: 'Next win gets a 20% boost', description: 'Mom and Dad add 20% on top of your next scholarship win.', rule: 'next_win', n: '1', value: '20', valueType: 'percent', hidden: 'no', active: 'yes', createdAt: ts(-1) },
       { id: newId('c'), title: 'Local legend', description: 'Win two local scholarships, get an extra $50.', rule: 'local_wins', n: '2', value: '50', valueType: 'dollars', hidden: 'no', active: 'yes', createdAt: ts(-60) },
+      { id: newId('c'), title: 'Four-week streak', description: 'Get at least one submission approved every week for 4 weeks in a row.', rule: 'streak_weeks', n: '4', value: '40', valueType: 'dollars', hidden: 'no', active: 'yes', createdAt: ts(-60) },
       { id: newId('c'), title: 'Ten dresses', description: 'Ten approved submissions earns a bonus.', rule: 'approved_submissions', n: '10', value: '100', valueType: 'dollars', hidden: 'yes', active: 'yes', createdAt: ts(-60) },
     ],
     settings: DEFAULT_SETTINGS.map((d) => ({ ...d, value: d.key === 'finalistBonus' ? '25' : d.key === 'winBonusPercent' ? '10' : d.value })),
@@ -128,6 +130,7 @@ async function demo(method, path, body = {}) {
       }
       const i = db.scholarships.findIndex((x) => x.id === parts[1]);
       if (i < 0) throw httpError(404, 'Scholarship not found');
+      if (method === 'POST' && parts[2] === 'cheer') { db.scholarships[i] = toggleCheer(db.scholarships[i], body.event, user.name); return view(); }
       if (method === 'PATCH') { db.scholarships[i] = applyUpdate(db.scholarships[i], body, user, now); return view(); }
       if (method === 'DELETE') {
         if (!admin && db.scholarships[i].approval === 'Approved') throw httpError(403, 'Only a parent can delete an approved submission.');

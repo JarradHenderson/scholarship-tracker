@@ -1,14 +1,14 @@
 import { CONFIG } from '../config.js';
 import { DEMO, session, call, login, uploadProof, proofUrl, resetDemo } from './api.js';
 import { STATUSES, SUBMITTED, RULES, settingsMap, num, yes } from './ledger.js';
-import { dressSvg, emptyHanger, doodleFlower } from './dresses.js';
+import { dressSvg, dressStyle, emptyHanger, doodleFlower, styleNames } from './dresses.js';
 import { QUOTES } from './quotes.js';
 
 const app = document.getElementById('app');
 const dlg = document.getElementById('dlg');
 const state = {
   data: null,
-  tab: location.hash.slice(1) || 'dashboard',
+  tab: location.hash.slice(1) || 'feed',
   month: firstOfMonth(new Date()),
   filter: 'All',
   quote: Math.floor(Math.random() * QUOTES.length),
@@ -121,8 +121,8 @@ function render() {
   const d = state.data;
   const approved = d.scholarships.filter((s) => s.approval === 'Approved').length;
   const pending = d.scholarships.filter((s) => s.approval === 'Pending').length;
-  const tabs = [['dashboard', 'Closet'], ['scholarships', 'Scholarships'], ['money', 'Money'], ...(isAdmin() ? [['parents', `Parents${pending ? ` <b class="badge">${pending}</b>` : ''}`]] : [])];
-  if (!tabs.some(([k]) => k === state.tab)) state.tab = 'dashboard';
+  const tabs = [['feed', 'Feed'], ['calendar', 'Calendar'], ['closet', 'Closet'], ['scholarships', 'Scholarships'], ['money', 'Money'], ...(isAdmin() ? [['parents', `Parents${pending ? ` <b class="badge">${pending}</b>` : ''}`]] : [])];
+  if (!tabs.some(([k]) => k === state.tab)) state.tab = 'feed';
 
   app.innerHTML = `
   <header class="top">
@@ -141,7 +141,7 @@ function render() {
   </header>
   <section class="quote" id="quote"></section>
   ${DEMO ? `<div class="demo-banner">Demo mode with sample data. Nothing is saved to Google Sheets yet. <button class="btn link" data-action="reset-demo">Reset sample data</button></div>` : ''}
-  <main>${{ dashboard: viewDashboard, scholarships: viewScholarships, money: viewMoney, parents: viewParents }[state.tab]()}</main>
+  <main>${{ feed: viewFeed, calendar: viewCalendar, closet: viewCloset, scholarships: viewScholarships, money: viewMoney, parents: viewParents }[state.tab]()}</main>
   <footer class="foot">${doodleFlower(18)} Original artwork. Quotes from <i>27 Dresses</i> (2008) are short excerpts for family fun.</footer>`;
   renderQuote();
 }
@@ -154,22 +154,221 @@ function renderQuote() {
   el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade');
 }
 
-// ---------- dashboard ----------
-function viewDashboard() {
+// ---------- feed ----------
+function timeAgo(ts) {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  const s = Math.max(0, (Date.now() - d.getTime()) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  if (s < 86400 * 7) return `${Math.floor(s / 86400)}d`;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function dressState(s) {
+  if (s.approval === 'Approved') return s.status === 'Won' ? 'won' : 'approved';
+  return s.approval === 'Rejected' ? 'returned' : 'pending';
+}
+
+function cheersOf(s, key) {
+  try { return (JSON.parse(s.cheers || '{}') || {})[key] || []; } catch { return []; }
+}
+
+function feedEvents() {
+  const d = state.data;
+  const who = CONFIG.studentName;
+  const ev = [];
+  for (const s of d.scholarships) {
+    if (s.createdAt) ev.push({ key: 'added', date: s.createdAt, s, actor: s.createdBy || who });
+    if (s.submittedAt && s.approval !== 'Approved') ev.push({ key: 'submitted', date: s.submittedAt, s, actor: who });
+    if (s.approval === 'Approved' && s.approvedAt) ev.push({ key: 'approved', date: s.approvedAt, s, actor: s.approvedBy || 'A parent' });
+    if (s.approval === 'Rejected') ev.push({ key: 'returned', date: s.updatedAt, s, actor: s.approvedBy || 'A parent' });
+    if (s.finalistAt) ev.push({ key: 'finalist', date: s.finalistAt, s, actor: who });
+    if (s.status === 'Won' && s.wonAt) ev.push({ key: 'won', date: s.wonAt, s, actor: who });
+  }
+  for (const e of d.ledger) if (e.kind === 'challenge') ev.push({ key: 'bonus', date: e.date, e, actor: 'Mom and Dad' });
+  const st = d.streak;
+  if (st && st.current >= 2) {
+    const last = d.scholarships.filter((s) => s.approval === 'Approved').map((s) => s.approvedAt).sort().pop();
+    if (last) ev.push({ key: 'streak', date: last, actor: who });
+  }
+  return ev.filter((x) => x.date).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+
+const VERBS = {
+  added: 'saved a scholarship',
+  submitted: 'submitted an application',
+  approved: 'approved a submission',
+  returned: 'sent a submission back',
+  finalist: 'is a finalist',
+  won: 'WON a scholarship',
+  bonus: 'unlocked a bonus',
+  streak: 'is on a streak',
+};
+
+function avatar(name) {
+  const n = String(name || '?');
+  const parent = /mom|dad|parent/i.test(n);
+  return `<span class="avatar ${parent ? 'parent' : ''}">${parent ? esc(n.slice(0, 1).toUpperCase()) : dressMini()}</span>`;
+}
+function dressMini() {
+  return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 9 Q20 7 25 9 L25 18 L32 33 Q20 36 8 33 L15 18 Z" fill="#E4007C" stroke="#141414" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+}
+
+function postHtml(x) {
+  const s = x.s;
+  const gift = money(num(settings().giftPerSubmission));
+  let body = '';
+  let tag = '';
+  if (x.key === 'added') {
+    body = `<div class="post-card">
+      <p class="post-title">${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : esc(s.name)}</p>
+      <div class="chips">${s.amount ? `<span class="chip-lg">${money(num(s.amount))}</span>` : ''}${s.deadline ? `<span class="chip-lg ${open(s) && daysUntil(s.deadline) <= 7 && daysUntil(s.deadline) >= 0 ? 'hot' : ''}">Due ${fmtDate(s.deadline)}</span>` : ''}${yes(s.local) ? '<span class="chip-lg">Local</span>' : ''}<span class="chip-lg">${esc(s.status)}</span></div>
+      ${s.requirements ? `<p class="muted small">Needs: ${esc(s.requirements)}</p>` : ''}
+    </div>`;
+  } else if (['submitted', 'approved', 'finalist', 'won', 'returned'].includes(x.key)) {
+    const st = x.key === 'won' ? 'won' : x.key === 'submitted' ? dressState(s) : x.key === 'returned' ? 'returned' : dressState(s);
+    const line = {
+      submitted: s.approval === 'Approved' ? 'Proof checked and approved.' : s.approval === 'Rejected' ? 'Sent back for a fix.' : 'Proof uploaded. Waiting on a parent.',
+      approved: `New dress in the closet: <b>${esc(dressStyle(s.id))}</b>. Plus a ${gift} graduation gift.`,
+      returned: s.approvalNote ? `“${esc(s.approvalNote)}”` : 'Needs a new proof upload.',
+      finalist: `Down to the final round. Finalist bonus: <span class="sealed">${isAdmin() ? money(num(settings().finalistBonus)) : 'sealed'}</span>`,
+      won: `<span class="won-amt">${money(num(s.awardAmount || s.amount))}</span> toward ${esc(settings().goalName)}. Finally the bride.`,
+    }[x.key];
+    tag = { submitted: 'Submitted', approved: `+${gift}`, returned: 'Needs a fix', finalist: 'Finalist', won: 'Winner' }[x.key];
+    body = `<div class="post-card dress-post ${x.key}">
+      <button class="post-dress" data-action="edit" data-id="${s.id}" aria-label="Open ${esc(s.name)}">${dressSvg(s.id, st)}</button>
+      <div><p class="post-title">${esc(s.name)}</p><p>${line}</p>
+      ${x.key === 'submitted' && s.approval === 'Pending' && isAdmin() ? `<div class="post-actions"><button class="btn ghost small" data-action="view-proof" data-id="${s.id}">View proof</button><button class="btn primary small" data-action="approve" data-id="${s.id}">Approve</button><button class="btn ghost small" data-action="send-back" data-id="${s.id}">Send back</button></div>` : ''}
+      ${x.key === 'returned' && !isAdmin() && s.approval === 'Rejected' ? `<div class="post-actions"><button class="btn primary small" data-action="proof" data-id="${s.id}">Upload new proof</button></div>` : ''}
+      </div>
+    </div>`;
+  } else if (x.key === 'bonus') {
+    tag = 'Bonus';
+    body = `<div class="post-card bonus-post"><span class="seal big-seal">${x.e.amount == null ? '?' : '$'}</span><div><p class="post-title">${esc(x.e.label === 'Surprise bonus' ? 'Mystery bonus unlocked' : x.e.label)}</p><p>${x.e.amount == null ? 'Sealed until reveal day.' : `${money(x.e.amount, true)} from Mom and Dad.`} ${esc(x.e.scholarship || '')}</p></div></div>`;
+  } else if (x.key === 'streak') {
+    const st = state.data.streak;
+    tag = 'Streak';
+    body = `<div class="post-card"><p class="post-title">${st.current} weeks in a row</p>${streakStrip(st)}<p class="muted small">At least one approved submission every week. Best ever: ${st.best} weeks.</p></div>`;
+  }
+  const canCheer = !!s;
+  const names = canCheer ? cheersOf(s, x.key) : [];
+  const mine = names.includes(state.data.me.name);
+  return `<article class="post p-${x.key}">
+    <header class="post-head">${avatar(x.actor)}<div><b>${esc(x.actor)}</b> ${VERBS[x.key]}<div class="muted small">${timeAgo(x.date)}</div></div>${tag ? `<span class="post-tag t-${x.key}">${tag}</span>` : ''}</header>
+    ${body}
+    ${canCheer ? `<footer class="post-foot"><button class="cheer ${mine ? 'on' : ''}" data-action="cheer" data-id="${s.id}" data-event="${x.key}" aria-pressed="${mine}">${mine ? '♥' : '♡'} Cheer</button>${names.length ? `<span class="muted small">${esc(names.join(', '))} cheered</span>` : ''}</footer>` : ''}
+  </article>`;
+}
+
+function streakStrip(st) {
+  return `<div class="streak-strip" aria-label="Last 8 weeks">${st.recent.map((w) => `<span class="wk ${w.done ? 'done' : ''} ${w.current ? 'now' : ''}" title="Week of ${fmtDate(w.week)}"></span>`).join('')}</div>`;
+}
+
+function profileCard() {
+  const d = state.data;
+  const st = d.streak;
+  const approved = d.scholarships.filter((s) => s.approval === 'Approved');
+  const wins = d.scholarships.filter((s) => s.status === 'Won').length;
+  const grid = approved.slice().sort((a, b) => String(b.approvedAt).localeCompare(String(a.approvedAt))).slice(0, 6);
+  const t = d.totals;
+  return `<section class="card profile">
+    <div class="profile-top">${avatar(CONFIG.studentName)}<div><p class="marker profile-name">${esc(CONFIG.studentName)}</p><p class="muted small">Always the applicant, soon the graduate</p></div></div>
+    <div class="stats">
+      <div><b>${approved.length}</b><span>dresses</span></div>
+      <div><b>${st.current}</b><span>wk streak</span></div>
+      <div><b>${wins}</b><span>wins</span></div>
+    </div>
+    <div class="mini-goal"><div class="mini-bar"><span style="width:${Math.max(t.pct, 0.8)}%"></span></div>
+      <p class="small"><b>${money(t.total)}</b> of ${money(t.goal)} for ${esc(settings().goalName)}</p></div>
+    <div class="streak-box ${st.thisWeekDone ? 'safe' : ''}">
+      <p class="small"><b>${st.thisWeekDone ? 'This week is in.' : st.pendingThisWeek ? 'This week is waiting on approval.' : st.current ? `Submit by Sunday to keep your ${st.current}-week streak.` : 'Submit one this week to start a streak.'}</b></p>
+      ${streakStrip(st)}
+    </div>
+    ${grid.length ? `<div class="profile-grid">${grid.map((s) => `<button data-action="edit" data-id="${s.id}" title="${esc(s.name)}">${dressSvg(s.id, dressState(s))}</button>`).join('')}</div>
+    <a href="#closet" data-tab="closet" class="btn link">Open the closet</a>` : ''}
+  </section>`;
+}
+
+function storiesRow() {
+  const list = state.data.scholarships.filter((s) => open(s) && s.deadline && daysUntil(s.deadline) >= 0)
+    .sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 12);
+  if (!list.length) return '';
+  return `<section class="stories" aria-label="Upcoming deadlines">${list.map((s) => {
+    const n = daysUntil(s.deadline);
+    return `<button class="story ${n <= 3 ? 'urgent' : n <= 7 ? 'soon' : ''}" data-action="edit" data-id="${s.id}" title="${esc(s.name)}, due ${fmtDate(s.deadline)}">
+      <span class="ring"><span class="story-in"><b>${n === 0 ? '!' : n}</b><i>${n === 0 ? 'today' : n === 1 ? 'day' : 'days'}</i></span></span>
+      <span class="story-name">${esc(s.name)}</span></button>`;
+  }).join('')}</section>`;
+}
+
+function composer() {
+  return `<form class="card composer" data-form="extract">
+    ${avatar(state.data.me.name)}
+    <input name="url" type="url" placeholder="${isAdmin() ? 'Found one for her? Paste the link' : 'Found a scholarship? Paste the link'}" required aria-label="Scholarship link">
+    <button class="btn primary" type="submit">Add</button>
+    <button class="btn link" type="button" data-action="new">by hand</button>
+  </form>`;
+}
+
+function miniCalendar() {
+  const m = state.month;
+  const start = new Date(m); start.setDate(1 - m.getDay());
+  const byDay = {};
+  for (const s of state.data.scholarships) if (s.deadline) (byDay[s.deadline.slice(0, 10)] ||= []).push(s);
+  const today = todayIso();
+  const nextDue = state.data.scholarships.filter((s) => open(s) && s.deadline && s.deadline >= today).map((s) => s.deadline.slice(0, 10)).sort()[0];
+  const sel = state.selDay || nextDue || today;
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    if (i === 35 && d.getMonth() !== m.getMonth()) break;
+    const iso = isoDate(d);
+    const items = byDay[iso] || [];
+    const hot = items.some((s) => open(s) && daysUntil(iso) >= 0 && daysUntil(iso) <= 7);
+    cells += `<button class="mday ${d.getMonth() !== m.getMonth() ? 'out' : ''} ${iso === today ? 'today' : ''} ${iso === sel ? 'sel' : ''}" data-action="pick-day" data-day="${iso}">
+      ${d.getDate()}${items.length ? `<i class="mdot ${hot ? 'hot' : items.every((s) => !open(s)) ? 'done' : ''}">${items.length > 1 ? items.length : ''}</i>` : ''}</button>`;
+  }
+  const picked = (byDay[sel] || []);
+  return `<section class="card mini-cal">
+    <div class="card-head"><h2 class="marker">Deadlines</h2>
+      <div class="cal-nav"><button class="btn icon" data-action="month" data-step="-1" aria-label="Previous month">&lsaquo;</button><span class="cal-title">${m.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span><button class="btn icon" data-action="month" data-step="1" aria-label="Next month">&rsaquo;</button></div></div>
+    <div class="mgrid">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w) => `<span class="mwd">${w}</span>`).join('')}${cells}</div>
+    <div class="mpicked"><p class="eyebrow">${fmtDate(sel, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+      ${picked.length ? picked.map((s) => `<button class="btn link name" data-action="edit" data-id="${s.id}">${esc(s.name)}</button><span class="muted small"> ${esc(s.status)}</span>`).join('<br>') : '<span class="muted small">No deadlines this day.</span>'}</div>
+    <div class="row-btns"><a href="#calendar" data-tab="calendar" class="btn ghost small">Full calendar</a><button class="btn ghost small" data-action="ics">Add to my phone</button></div>
+  </section>`;
+}
+
+function viewFeed() {
   const d = state.data;
   const soon = d.scholarships.filter((s) => open(s) && s.deadline && daysUntil(s.deadline) >= 0 && daysUntil(s.deadline) <= 7)
     .sort((a, b) => a.deadline.localeCompare(b.deadline));
   const pending = d.scholarships.filter((s) => s.approval === 'Pending');
+  const events = feedEvents();
+  const shown = events.slice(0, state.feedLimit || 25);
   return `
-  ${soon.length ? `<div class="alert">${doodleFlower(22, '#FFFFFF')}<div><b>${soon.length} deadline${soon.length > 1 ? 's' : ''} this week.</b> ${soon.map((s) => `${esc(s.name)} <span class="when">${whenText(s.deadline)}</span>`).join(' · ')}</div></div>` : ''}
-  ${isAdmin() && pending.length ? `<a class="alert soft" href="#parents" data-tab="parents"><b>${pending.length} submission${pending.length > 1 ? 's' : ''} waiting for your approval.</b> Review the proof to add $${num(settings().giftPerSubmission)} each.</a>` : ''}
-  ${goalCard()}
-  <div class="grid-cal">
-    ${calendarCard()}
-    ${upcomingCard()}
-  </div>
-  ${closetCard()}
-  ${challengesCard()}`;
+  ${soon.length ? `<div class="alert">${doodleFlower(22)}<div><b>${soon.length} deadline${soon.length > 1 ? 's' : ''} this week.</b> ${soon.map((s) => `${esc(s.name)} <span class="when">${whenText(s.deadline)}</span>`).join(' · ')}</div></div>` : ''}
+  ${isAdmin() && pending.length ? `<a class="alert soft" href="#parents" data-tab="parents"><b>${pending.length} submission${pending.length > 1 ? 's' : ''} waiting for your approval.</b> Approve right in the feed or on the Parents tab.</a>` : ''}
+  <div class="feed-layout">
+    <aside class="side-left">${profileCard()}</aside>
+    <section class="feed-col">
+      ${storiesRow()}
+      ${composer()}
+      ${shown.length ? shown.map(postHtml).join('') : '<p class="card empty-note">Your feed starts with your first scholarship. Paste a link above.</p>'}
+      ${events.length > shown.length ? '<button class="btn ghost full" data-action="more">Show older posts</button>' : ''}
+    </section>
+    <aside class="side-right">${miniCalendar()}${challengesCard(true)}</aside>
+  </div>`;
+}
+
+function viewCalendar() {
+  return `<div class="grid-cal">${calendarCard()}${upcomingCard()}</div>`;
+}
+
+function viewCloset() {
+  return `${closetCard()}${goalCard()}`;
 }
 
 function whenText(iso) {
@@ -277,26 +476,27 @@ function closetCard() {
     const s = subs[i];
     if (!s) { hangers.push(`<div class="hanger">${emptyHanger()}<span class="tag empty-tag">#${i + 1}</span></div>`); continue; }
     const st = s.approval === 'Approved' ? (s.status === 'Won' ? 'won' : 'approved') : s.approval === 'Rejected' ? 'returned' : 'pending';
-    hangers.push(`<button class="hanger ${st}" data-action="edit" data-id="${s.id}" title="${esc(s.name)}">${dressSvg(s.id, st)}<span class="tag">${esc(s.name)}</span>${s.status === 'Finalist' ? '<span class="ribbon">finalist</span>' : ''}${s.status === 'Won' ? '<span class="ribbon gold">won</span>' : ''}</button>`);
+    hangers.push(`<button class="hanger ${st}" data-action="edit" data-id="${s.id}" title="${esc(s.name)}">${dressSvg(s.id, st)}<span class="tag">${esc(s.name)}</span><span class="style-name">${esc(dressStyle(s.id, st))}</span>${s.status === 'Finalist' ? '<span class="ribbon">finalist</span>' : ''}${s.status === 'Won' ? '<span class="ribbon gold">won</span>' : ''}</button>`);
   }
   const approved = subs.filter((s) => s.approval === 'Approved').length;
   return `
   <section class="card closet">
     <div class="card-head">
       <h2 class="marker">The closet</h2>
-      <p class="muted">${approved} of 27 hangers filled. Each approved submission adds a dress and a ${money(num(settings().giftPerSubmission))} graduation gift. Dashed dresses are waiting on a parent's approval. Scroll the rail to see every hanger.</p>
+      <p class="muted">${approved} of 27 hangers filled. Each approved submission adds a dress and a ${money(num(settings().giftPerSubmission))} graduation gift. Dashed dresses are waiting on a parent's approval. A win turns into the bride's gown. Scroll the rail to see every hanger.</p>
+      <p class="muted small">Styles to collect: ${styleNames().map(esc).join(', ')}.</p>
     </div>
     <div class="rail"><div class="rod"></div><div class="hangers">${hangers.join('')}</div></div>
   </section>`;
 }
 
-function challengesCard() {
+function challengesCard(compact = false) {
   const list = state.data.challenges.filter((c) => isAdmin() ? yes(c.active) : true);
   if (!list.length) return '';
   return `
   <section class="card">
     <div class="card-head"><h2 class="marker">Bonus challenges</h2>${isAdmin() ? '<a href="#parents" data-tab="parents" class="btn link">Manage</a>' : ''}</div>
-    <div class="challenges">${list.map((c) => `
+    <div class="challenges ${compact ? 'compact' : ''}">${list.map((c) => `
       <div class="challenge ${c.earned ? 'earned' : ''} ${c.title === 'Mystery challenge' ? 'mystery' : ''}">
         <span class="seal">${c.earned ? '✓' : c.title === 'Mystery challenge' ? '?' : doodleFlower(22)}</span>
         <div><b>${esc(c.title)}</b>${isAdmin() && yes(c.hidden) ? ' <span class="pill">hidden from Hendrix</span>' : ''}
@@ -534,6 +734,9 @@ document.addEventListener('click', async (e) => {
       state.month = step === 0 ? firstOfMonth(new Date()) : new Date(state.month.getFullYear(), state.month.getMonth() + step, 1);
       return render();
     }
+    case 'pick-day': state.selDay = el.dataset.day; return render();
+    case 'more': state.feedLimit = (state.feedLimit || 25) + 25; return render();
+    case 'cheer': return run(() => call('POST', `/scholarships/${id}/cheer`, { event: el.dataset.event }));
     case 'filter': state.filter = el.dataset.status; return render();
     case 'new': return scholarshipForm({}, 'Add a scholarship');
     case 'edit': return s && scholarshipForm(s, s.name);

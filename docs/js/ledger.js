@@ -8,7 +8,7 @@ export const SCHOLARSHIP_COLUMNS = [
   'id', 'name', 'sponsor', 'url', 'amount', 'deadline', 'requirements', 'local',
   'status', 'proofKey', 'proofName', 'submittedAt', 'approval', 'approvedBy',
   'approvedAt', 'approvalNote', 'finalistAt', 'awardAmount', 'wonAt', 'notes',
-  'createdBy', 'createdAt', 'updatedAt',
+  'createdBy', 'createdAt', 'updatedAt', 'cheers',
 ];
 export const CHALLENGE_COLUMNS = [
   'id', 'title', 'description', 'rule', 'n', 'value', 'valueType', 'hidden', 'active', 'createdAt',
@@ -30,6 +30,7 @@ export const RULES = {
   local_wins: 'Win N local scholarships',
   approved_submissions: 'Get N submissions approved',
   finalists: 'Become a finalist N times',
+  streak_weeks: 'Keep a weekly submission streak for N weeks',
   manual: 'Award now (manual bonus)',
 };
 
@@ -120,11 +121,92 @@ export function evaluateChallenge(c, scholarships) {
       if (f.length < n) return null;
       return { date: f[n - 1].finalistAt, scholarship: `${n} finalist spots`, amount: value };
     }
+    case 'streak_weeks': {
+      const hit = streakReachedAt(scholarships, n, c.createdAt);
+      if (!hit) return null;
+      return { date: hit, scholarship: `${n}-week submission streak`, amount: value };
+    }
     case 'manual':
       return { date: c.createdAt, scholarship: '', amount: value };
     default:
       return null;
   }
+}
+
+// ---------- weekly streaks ----------
+// A week runs Monday to Sunday (UTC). A week counts when at least one
+// submission made that week has been approved by a parent.
+export function weekKey(ts) {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = (d.getUTCDay() + 6) % 7;
+  const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day));
+  return monday.toISOString().slice(0, 10);
+}
+const addWeeks = (key, n) => {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 7 * n);
+  return d.toISOString().slice(0, 10);
+};
+
+function approvedWeeks(scholarships, since) {
+  const weeks = new Map();
+  for (const x of scholarships) {
+    if (x.approval !== 'Approved' || !x.submittedAt) continue;
+    if (since && String(x.submittedAt) < String(since)) continue;
+    const k = weekKey(x.submittedAt);
+    const when = String(x.approvedAt || x.submittedAt);
+    if (!weeks.has(k) || when < weeks.get(k)) weeks.set(k, when);
+  }
+  return weeks;
+}
+
+export function streakInfo(scholarships, now = new Date()) {
+  const weeks = approvedWeeks(scholarships);
+  const thisWeek = weekKey(now);
+  const pendingThisWeek = scholarships.some((x) => x.approval === 'Pending' && weekKey(x.submittedAt) === thisWeek);
+  let current = 0;
+  let k = weeks.has(thisWeek) ? thisWeek : addWeeks(thisWeek, -1);
+  while (weeks.has(k)) { current += 1; k = addWeeks(k, -1); }
+  let best = 0;
+  for (const w of weeks.keys()) {
+    if (weeks.has(addWeeks(w, -1))) continue;
+    let run = 0; let x = w;
+    while (weeks.has(x)) { run += 1; x = addWeeks(x, 1); }
+    best = Math.max(best, run);
+  }
+  const recent = [];
+  for (let i = 7; i >= 0; i--) {
+    const key = addWeeks(thisWeek, -i);
+    recent.push({ week: key, done: weeks.has(key), current: i === 0 });
+  }
+  return { current, best, thisWeekDone: weeks.has(thisWeek), pendingThisWeek, recent, thisWeek };
+}
+
+// The moment a run of n consecutive approved weeks was first completed.
+export function streakReachedAt(scholarships, n, since) {
+  const weeks = approvedWeeks(scholarships, since);
+  const keys = [...weeks.keys()].sort();
+  let best = null;
+  for (const k of keys) {
+    let ok = true;
+    for (let i = 1; i < n; i++) if (!weeks.has(addWeeks(k, -i))) { ok = false; break; }
+    if (!ok) continue;
+    let when = '';
+    for (let i = 0; i < n; i++) { const t = weeks.get(addWeeks(k, -i)); if (t > when) when = t; }
+    if (!best || when < best) best = when;
+  }
+  return best;
+}
+
+// Toggle one person's cheer on one feed event of a scholarship.
+export function toggleCheer(current, event, name) {
+  let map = {};
+  try { map = JSON.parse(current.cheers || '{}') || {}; } catch { map = {}; }
+  const list = new Set(map[event] || []);
+  if (list.has(name)) list.delete(name); else list.add(name);
+  map[event] = [...list];
+  return { ...current, cheers: JSON.stringify(map) };
 }
 
 export function totals(entries, goal) {
@@ -168,6 +250,7 @@ export function buildView({ scholarships, challenges, settings }, user) {
     settings: settingsOut,
     ledger,
     totals: totals(ledger, map.goal),
+    streak: streakInfo(scholarships),
   };
 }
 
