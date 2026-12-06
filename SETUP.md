@@ -18,7 +18,7 @@ You will collect six values along the way. Keep a note open:
 1. Go to https://sheets.new and name the sheet "Hendrix Scholarship Tracker".
 2. Copy the ID from the address bar. It is the long string between `/d/` and `/edit`.
    Example: `https://docs.google.com/spreadsheets/d/`**`1AbC...xyz`**`/edit`
-3. Leave the sheet empty. The backend creates three tabs on first use: Scholarships, Challenges and Settings.
+3. Leave the sheet empty. The backend creates three tabs on first use: Scholarships, Challenges and Settings. The Scholarships tab starts with your list from [`docs/js/starter.js`](docs/js/starter.js) (KDL Foundation Black & Gold and NAACP Lansing Free to Learn).
 
 ## 2. Create a Google service account
 

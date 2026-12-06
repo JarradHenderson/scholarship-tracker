@@ -6,10 +6,15 @@ import {
   buildView, applyUpdate, extractFromHtml, httpError, newId, toggleCheer,
 } from './ledger.js';
 import { ensureTabs, readTab, writeRow, deleteRow } from './sheets.mjs';
+import { STARTER_SCHOLARSHIPS } from './starter.js';
 import { presignS3 } from './s3presign.mjs';
 
 const TABS = {
-  scholarships: { name: 'Scholarships', columns: SCHOLARSHIP_COLUMNS },
+  scholarships: {
+    name: 'Scholarships',
+    columns: SCHOLARSHIP_COLUMNS,
+    seed: STARTER_SCHOLARSHIPS.map((s) => ({ ...s, createdBy: 'Jarrad', createdAt: new Date().toISOString() })),
+  },
   challenges: { name: 'Challenges', columns: CHALLENGE_COLUMNS },
   settings: { name: 'Settings', columns: SETTINGS_COLUMNS, seed: DEFAULT_SETTINGS },
 };

@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import {
   SCHOLARSHIP_COLUMNS, DEFAULT_SETTINGS, RULES, buildView, applyUpdate, httpError, newId, toggleCheer,
 } from './ledger.js';
+import { STARTER_SCHOLARSHIPS } from './starter.js';
 
 export const DEMO = !CONFIG.apiUrl;
 const TOKEN_KEY = 'st-token';
@@ -61,7 +62,7 @@ function readAsDataUrl(file) {
 }
 
 // ---------------- demo mode ----------------
-const DB_KEY = 'st-demo-db-v3';
+const DB_KEY = 'st-demo-db-v4';
 const DEMO_USERS = {
   hendrix: { username: 'hendrix', name: CONFIG.studentName, role: 'student' },
   parent: { username: 'parent', name: 'Jarrad', role: 'admin' },
@@ -83,6 +84,7 @@ function seed() {
   const s = (o) => ({ ...blank, id: newId('s'), createdBy: CONFIG.studentName, createdAt: ts(-40), updatedAt: ts(-1), ...o });
   return {
     scholarships: [
+      ...STARTER_SCHOLARSHIPS.map((x) => s({ ...x, createdBy: 'Jarrad', createdAt: ts(0) })),
       s({ name: 'Lakeside Rotary Club Scholarship', sponsor: 'Lakeside Rotary', amount: '2500', deadline: day(4), requirements: 'essay, recommendation letter', local: 'yes', status: 'In progress' }),
       s({ name: 'Future Leaders Essay Award', sponsor: 'Civic Writers Fund', amount: '5000', deadline: day(11), requirements: 'essay, transcript, GPA 3.5+', status: 'Researching' }),
       s({ name: 'STEM Horizons Scholarship', sponsor: 'Horizons Foundation', amount: '10000', deadline: day(19), requirements: 'essay, video, test scores', status: 'Researching' }),
