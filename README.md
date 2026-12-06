@@ -4,6 +4,8 @@ A scholarship tracker with a *27 Dresses* theme. Every submitted application bec
 
 ## What it does
 
+- **Social feed.** The home screen reads like a feed: deadline "stories" across the top, a paste-a-link composer, and posts for every save, submission, approval, finalist spot, win, bonus and streak. Everyone can cheer a post, and parents can approve straight from the feed.
+- **Weekly streaks.** A week counts when at least one submission made that week gets approved. Her profile shows the current streak and the last 8 weeks. Parents can add streak challenges, for example $40 for a 4-week streak.
 - **Logins.** Hendrix signs in as the student. Mom and Dad sign in as parents.
 - **Paste a link, get a row.** Hendrix pastes a scholarship link. The backend reads the page and fills in name, sponsor, amount, deadline and requirements. She reviews and saves, and a row lands in the Google Sheet.
 - **Deadline calendar.** A month calendar on the main screen, a "Next up" countdown list, a red banner for anything due within 7 days, and a one-click export to a phone calendar with reminders 3 days and 1 day before.
@@ -12,7 +14,7 @@ A scholarship tracker with a *27 Dresses* theme. Every submitted application bec
 - **Rewards.** $10 per approved submission (editable). A finalist bonus and a win bonus percentage, both hidden from Hendrix until you reveal them.
 - **Bonus challenges.** Parents create challenges such as "next win gets 20%" or "$50 for two local wins". Each can be shown or kept as a mystery card.
 - **Progress and accounting.** A progress bar toward $103,821 split into scholarship awards, graduation gifts and bonuses, plus a ledger showing who pays each amount.
-- **Theme.** Original dress illustrations, a closet rail with 27 hangers, rotating movie quotes, and the poster's white, black and hot pink palette.
+- **Theme.** Original dress illustrations in 12 theme-wedding styles (southern belle, sari drape, rodeo, luau, bubble, ballet, goddess, mermaid, flapper and more), plus a bride's gown for every win, a closet rail with 27 hangers, rotating movie quotes, and the poster's white, black and hot pink palette.
 
 ## How it fits together
 
