@@ -1,0 +1,35 @@
+# Hendrix's Scholarship Closet
+
+A scholarship tracker with a *27 Dresses* theme. Every submitted application becomes a dress in Hendrix's closet. The goal is the University of Chicago estimated cost of attendance: $103,821.
+
+## What it does
+
+- **Logins.** Hendrix signs in as the student. Mom and Dad sign in as parents.
+- **Paste a link, get a row.** Hendrix pastes a scholarship link. The backend reads the page and fills in name, sponsor, amount, deadline and requirements. She reviews and saves, and a row lands in the Google Sheet.
+- **Deadline calendar.** A month calendar on the main screen, a "Next up" countdown list, a red banner for anything due within 7 days, and a one-click export to a phone calendar with reminders 3 days and 1 day before.
+- **Proof and approval.** To mark an application Submitted, Hendrix uploads proof (screenshot, PDF or email). A parent views the proof and approves it or sends it back with a note. Only approved submissions earn the $10 graduation gift.
+- **Statuses.** Researching, In progress, Submitted, Finalist, Won, Not selected. Not selected changes nothing; the gift stays.
+- **Rewards.** $10 per approved submission (editable). A finalist bonus and a win bonus percentage, both hidden from Hendrix until you reveal them.
+- **Bonus challenges.** Parents create challenges such as "next win gets 20%" or "$50 for two local wins". Each can be shown or kept as a mystery card.
+- **Progress and accounting.** A progress bar toward $103,821 split into scholarship awards, graduation gifts and bonuses, plus a ledger showing who pays each amount.
+- **Theme.** Original dress illustrations, a closet rail with 27 hangers, rotating movie quotes, and the poster's white, black and hot pink palette.
+
+## How it fits together
+
+```
+GitHub Pages (docs/)  ──►  AWS Lambda Function URL (backend/)  ──►  Google Sheet
+                                   │
+                                   └──►  S3 bucket (proof files, private)
+```
+
+- `docs/` is the static dashboard. With no API URL set in `docs/config.js`, it runs in demo mode with sample data stored in the browser.
+- `backend/src/` is a dependency-free Node.js Lambda. It handles logins, reads and writes the sheet, signs S3 upload links and reads scholarship pages.
+- `docs/js/ledger.js` holds the money rules. The browser and the Lambda share this one file.
+
+## Try it now
+
+Open `docs/index.html` through any static server, for example `npx serve docs`, and sign in with the demo buttons.
+
+## Set it up for real
+
+Follow [SETUP.md](SETUP.md).

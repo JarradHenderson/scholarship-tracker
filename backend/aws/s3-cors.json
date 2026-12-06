@@ -1,0 +1,8 @@
+[
+  {
+    "AllowedOrigins": ["https://jarradhenderson.github.io"],
+    "AllowedMethods": ["PUT", "GET"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3000
+  }
+]
