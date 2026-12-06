@@ -61,10 +61,10 @@ function readAsDataUrl(file) {
 }
 
 // ---------------- demo mode ----------------
-const DB_KEY = 'st-demo-db';
+const DB_KEY = 'st-demo-db-v2';
 const DEMO_USERS = {
   hendrix: { username: 'hendrix', name: CONFIG.studentName, role: 'student' },
-  parent: { username: 'parent', name: 'Dad', role: 'admin' },
+  parent: { username: 'parent', name: 'Jarrad', role: 'admin' },
 };
 
 function loadDb() {
@@ -86,9 +86,9 @@ function seed() {
       s({ name: 'Lakeside Rotary Club Scholarship', sponsor: 'Lakeside Rotary', amount: '2500', deadline: day(4), requirements: 'essay, recommendation letter', local: 'yes', status: 'In progress' }),
       s({ name: 'Future Leaders Essay Award', sponsor: 'Civic Writers Fund', amount: '5000', deadline: day(11), requirements: 'essay, transcript, GPA 3.5+', status: 'Researching' }),
       s({ name: 'STEM Horizons Scholarship', sponsor: 'Horizons Foundation', amount: '10000', deadline: day(19), requirements: 'essay, video, test scores', status: 'Researching' }),
-      s({ name: 'Hometown Credit Union Award', sponsor: 'Hometown CU', amount: '1000', deadline: day(-12), requirements: 'essay', local: 'yes', status: 'Won', proofKey: 'demo/receipt.png', proofName: 'receipt.png', submittedAt: ts(-22), approval: 'Approved', approvedBy: 'Mom', approvedAt: ts(-21), awardAmount: '1000', wonAt: ts(-3), cheers: '{"won":["Mom","Dad"],"approved":["Hendrix"]}' }),
-      s({ name: 'Community Arts Grant', sponsor: 'County Arts Council', amount: '1500', deadline: day(-6), requirements: 'portfolio, essay', local: 'yes', status: 'Finalist', proofKey: 'demo/confirm.pdf', proofName: 'confirm.pdf', submittedAt: ts(-15), approval: 'Approved', approvedBy: 'Dad', approvedAt: ts(-14), finalistAt: ts(-2), cheers: '{"finalist":["Mom"]}' }),
-      s({ name: 'National Merit Writing Prize', sponsor: 'Merit Writing Society', amount: '3000', deadline: day(-20), requirements: 'essay', status: 'Not selected', proofKey: 'demo/email.png', proofName: 'email.png', submittedAt: ts(-8), approval: 'Approved', approvedBy: 'Dad', approvedAt: ts(-7) }),
+      s({ name: 'Hometown Credit Union Award', sponsor: 'Hometown CU', amount: '1000', deadline: day(-12), requirements: 'essay', local: 'yes', status: 'Won', proofKey: 'demo/receipt.png', proofName: 'receipt.png', submittedAt: ts(-22), approval: 'Approved', approvedBy: 'Mom', approvedAt: ts(-21), awardAmount: '1000', wonAt: ts(-3), cheers: '{"won":["Mom","Jarrad"],"approved":["Hendrix"]}' }),
+      s({ name: 'Community Arts Grant', sponsor: 'County Arts Council', amount: '1500', deadline: day(-6), requirements: 'portfolio, essay', local: 'yes', status: 'Finalist', proofKey: 'demo/confirm.pdf', proofName: 'confirm.pdf', submittedAt: ts(-15), approval: 'Approved', approvedBy: 'Jarrad', approvedAt: ts(-14), finalistAt: ts(-2), cheers: '{"finalist":["Mom"]}' }),
+      s({ name: 'National Merit Writing Prize', sponsor: 'Merit Writing Society', amount: '3000', deadline: day(-20), requirements: 'essay', status: 'Not selected', proofKey: 'demo/email.png', proofName: 'email.png', submittedAt: ts(-8), approval: 'Approved', approvedBy: 'Jarrad', approvedAt: ts(-7) }),
       s({ name: 'Women in Leadership Scholarship', sponsor: 'Leadership Circle', amount: '2000', deadline: day(-2), requirements: 'essay, resume', status: 'Submitted', proofKey: 'demo/screenshot.png', proofName: 'screenshot.png', submittedAt: ts(-1), approval: 'Pending' }),
       s({ name: 'Youth Volunteer Service Award', sponsor: 'County Volunteer Center', amount: '500', deadline: day(-1), requirements: 'community service', local: 'yes', status: 'Submitted', proofKey: 'demo/confirmation.png', proofName: 'confirmation.png', submittedAt: ts(-1), approval: 'Approved', approvedBy: 'Mom', approvedAt: ts(0), createdAt: ts(-10) }),
       s({ name: 'Green Futures Environmental Award', sponsor: 'Green Futures', amount: '750', deadline: day(27), requirements: 'community service, essay', status: 'Researching' }),

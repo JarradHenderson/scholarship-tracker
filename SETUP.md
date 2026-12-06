@@ -50,7 +50,7 @@ You need Node.js 18 or newer on your computer for this step (https://nodejs.org)
 
    ```
    node backend/tools/add-user.mjs hendrix "Hendrix" student HER-PASSWORD
-   node backend/tools/add-user.mjs jarrad "Dad" admin YOUR-PASSWORD
+   node backend/tools/add-user.mjs jarrad "Jarrad" admin YOUR-PASSWORD
    node backend/tools/add-user.mjs mom "Mom" admin HER-MOM-PASSWORD
    ```
 
