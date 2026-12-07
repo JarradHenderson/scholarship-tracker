@@ -14,6 +14,8 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { CONFIG } from './lib/config.js';
 import { DEMO, session, call, resetDemo } from './lib/api.js';
 import { pendingWin } from './lib/ledger.js';
+import { closetLooks } from './lib/dresses.js';
+import { closetOrder } from './lib/format.js';
 import { QUOTES } from './lib/quotes.js';
 import { Store } from './store.js';
 import { s, cols } from './styles.js';
@@ -69,14 +71,16 @@ export function App() {
     }
   }, [toast]);
 
+  const looks = useMemo(() => closetLooks(closetOrder(data?.scholarships || []).map((x) => x.id)), [data]);
+
   const store = useMemo(() => ({
-    data, busy, run, go, toast,
+    data, busy, run, go, toast, looks,
     isAdmin: data?.me.role === 'admin',
     byId: (id) => data?.scholarships.find((x) => x.id === id),
     open: (kind, item) => setDialog({ kind, item }),
     close: () => setDialog(null),
     confetti: () => setParty((n) => n + 1),
-  }), [data, busy, run, go, toast]);
+  }), [data, busy, run, go, toast, looks]);
 
   const logout = () => { session.clear(); setData(null); setUser(null); };
 

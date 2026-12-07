@@ -25,8 +25,9 @@ export function Flower({ tone = 'white' }) {
   return <img src={FLOWERS[tone]} alt="" {...stylex.props(s.flower)} />;
 }
 
-export function Dress({ id, state, size = 'fill', name }) {
-  return <img src={dressUrl(id, state)} alt={name ? `${name} dress` : ''} {...stylex.props(size === 'post' ? s.postDress : size === 'login' ? s.dressLogin : s.dress)} />;
+export function Dress({ id, state, size = 'fill', name, xstyle }) {
+  const look = useStore()?.looks?.get(id);
+  return <img src={dressUrl(id, state, look)} alt={name ? `${name} dress` : ''} {...stylex.props(size === 'post' ? s.postDress : size === 'login' ? s.dressLogin : s.dress, xstyle)} />;
 }
 
 export function Script({ children, size = 'xl', isAccent = false }) {

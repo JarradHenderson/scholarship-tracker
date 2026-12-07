@@ -206,7 +206,7 @@ function Composer() {
 }
 
 function Post({ x }) {
-  const { data, isAdmin, open, run, confetti } = useStore();
+  const { data, isAdmin, open, run, confetti, looks } = useStore();
   const st = useSettings();
   const sch = x.s;
   const gift = money(num(st.giftPerSubmission));
@@ -217,7 +217,7 @@ function Post({ x }) {
   const dressBlock = (state, title, line) => (
     <HStack gap={4} align="center">
       <ClickableCard label={`Open ${sch.name}`} padding={1} variant="pink" onClick={() => open('edit', sch)}>
-        <Dress id={sch.id} state={state} size="post" name={dressStyle(sch.id, state)} />
+        <Dress id={sch.id} state={state} size="post" name={dressStyle(sch.id, state, looks.get(sch.id))} />
       </ClickableCard>
       <VStack gap={1} xstyle={cols.grow}>
         <Heading level={4}>{title}</Heading>
@@ -260,7 +260,7 @@ function Post({ x }) {
     const state = x.key === 'won' ? 'won' : x.key === 'returned' ? 'returned' : dressState(sch);
     const line = {
       submitted: sch.approval === 'Approved' ? 'Proof checked and approved.' : sch.approval === 'Rejected' ? 'Sent back for a fix.' : 'Proof uploaded. Waiting on a parent.',
-      approved: `New dress in the closet: ${dressStyle(sch.id)}. Plus a ${gift} graduation gift.`,
+      approved: `New dress in the closet: ${dressStyle(sch.id, 'approved', looks.get(sch.id))}. Plus a ${gift} graduation gift.`,
       returned: sch.approvalNote ? `“${sch.approvalNote}”` : 'Needs a new proof upload.',
       finalist: `Down to the final round. Finalist bonus: ${isAdmin ? money(num(st.finalistBonus)) : 'sealed'}`,
       won: `${money(num(sch.awardAmount || sch.amount))} toward ${st.goalName}. Finally the bride.`,

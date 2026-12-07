@@ -9,9 +9,9 @@ function toUrl(svg) {
 }
 
 const cache = new Map();
-export function dressUrl(id, state) {
-  const key = `${id}|${state}`;
-  if (!cache.has(key)) cache.set(key, toUrl(dressSvg(id, state)));
+export function dressUrl(id, state, look) {
+  const key = `${id}|${state}|${look}`;
+  if (!cache.has(key)) cache.set(key, toUrl(dressSvg(id, state, look)));
   return cache.get(key);
 }
 export const hangerUrl = toUrl(emptyHanger());
