@@ -67,3 +67,8 @@ export function downloadIcs(list) {
   a.download = 'scholarship-deadlines.ics';
   a.click();
 }
+
+// The closet hangs submitted applications oldest first. Dress looks follow this order.
+export function closetOrder(scholarships) {
+  return scholarships.filter((s) => s.proofKey).sort((a, b) => String(a.submittedAt).localeCompare(String(b.submittedAt)));
+}

@@ -15,7 +15,8 @@ import { CONFIG } from './lib/config.js';
 import { DEMO, session, call, resetDemo } from './lib/api.js';
 import { pendingWin, settingsMap } from './lib/ledger.js';
 import { dressUrl } from './lib/art.js';
-import { money, dressState } from './lib/format.js';
+import { closetLooks } from './lib/dresses.js';
+import { money, dressState, closetOrder } from './lib/format.js';
 import { QUOTES } from './lib/quotes.js';
 import { Store, useStore } from './store.js';
 import { s, cols } from './styles.js';
@@ -71,14 +72,16 @@ export function App() {
     }
   }, [toast]);
 
+  const looks = useMemo(() => closetLooks(closetOrder(data?.scholarships || []).map((x) => x.id)), [data]);
+
   const store = useMemo(() => ({
-    data, busy, run, go, toast,
+    data, busy, run, go, toast, looks,
     isAdmin: data?.me.role === 'admin',
     byId: (id) => data?.scholarships.find((x) => x.id === id),
     open: (kind, item) => setDialog({ kind, item }),
     close: () => setDialog(null),
     confetti: () => setParty((n) => n + 1),
-  }), [data, busy, run, go, toast]);
+  }), [data, busy, run, go, toast, looks]);
 
   const logout = () => { session.clear(); setData(null); setUser(null); };
 
@@ -162,7 +165,7 @@ function PageTitle({ tab }) {
 }
 
 function Hero({ approved }) {
-  const { data, open, go } = useStore();
+  const { data, open, go, looks } = useStore();
   const st = settingsMap(data.settings);
   const t = data.totals;
   const rack = data.scholarships.filter((x) => x.approval === 'Approved')
@@ -185,7 +188,7 @@ function Hero({ approved }) {
       </HStack>
       <HStack gap={3} hAlign="center" align="end" xstyle={s.stage}>
         {(rack.length ? rack : [{ id: 'login-dress' }]).map((x, i) => (
-          <img key={x.id} src={dressUrl(x.id, x.name ? dressState(x) : 'approved')} alt="" {...stylex.props(s.stageDress, s.rise(`${i * 70}ms`))} />
+          <img key={x.id} src={dressUrl(x.id, x.name ? dressState(x) : 'approved', looks.get(x.id))} alt="" {...stylex.props(s.stageDress, s.rise(`${i * 70}ms`))} />
         ))}
       </HStack>
       <QuoteLine />

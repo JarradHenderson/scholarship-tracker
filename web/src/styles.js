@@ -1,10 +1,18 @@
 // Custom styles for the closet's own visuals (dress art, rail, calendar grid).
 // Every value comes from a theme token.
 import * as stylex from '@stylexjs/stylex';
+import { hangerMarker } from './markers.stylex.js';
 
 const fade = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(12px)' }, to: { opacity: 1, transform: 'none' } });
 const rise = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(24px) scale(0.96)' }, to: { opacity: 1, transform: 'none' } });
 const EASE = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
+const sway = stylex.keyframes({
+  '0%': { transform: 'rotate(0deg)' },
+  '30%': { transform: 'rotate(3deg)' },
+  '60%': { transform: 'rotate(-2deg)' },
+  '85%': { transform: 'rotate(0.8deg)' },
+  '100%': { transform: 'rotate(0deg)' },
+});
 const fall = stylex.keyframes({ from: { transform: 'translateY(-10vh) rotate(0deg)', opacity: 1 }, to: { transform: 'translateY(105vh) rotate(540deg)', opacity: 0.8 } });
 
 export const s = stylex.create({
@@ -76,6 +84,19 @@ export const s = stylex.create({
     borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-border-emphasized)',
   },
   hanger: { width: '6.5rem', flexShrink: 0, position: 'relative' },
+  // Hover a hanger and its dress swings gently from the hook.
+  sway: {
+    transformOrigin: '50% 2%',
+    animationName: {
+      default: null,
+      [stylex.when.ancestor(':hover', hangerMarker)]: sway,
+      [stylex.when.ancestor(':focus-within', hangerMarker)]: sway,
+      '@media (prefers-reduced-motion: reduce)': 'none',
+    },
+    animationDuration: '1.1s',
+    animationTimingFunction: 'ease-out',
+  },
+
 
   // Calendar month grid
   calGrid: { borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: 'var(--color-border)', borderInlineStartWidth: '1px', borderInlineStartStyle: 'solid', borderInlineStartColor: 'var(--color-border)' },
