@@ -42,7 +42,8 @@ export const handler = async (event) => {
   } catch (err) {
     const status = err.status || 500;
     if (status === 500) console.error(err);
-    return reply(status, { error: status === 500 ? 'Server error. Check the Lambda logs.' : err.message });
+    const setup = /^Setup problem/.test(err.message || '');
+    return reply(status, { error: status === 500 && !setup ? `Server error: ${hint(err)} Check the Lambda logs for details.` : err.message });
   }
 };
 
@@ -158,8 +159,33 @@ async function extract(url) {
 }
 
 // ---------- auth ----------
+// Read the USERS setting. Forgives the usual copy-paste slips: curly quotes,
+// a missing [ ], entries without commas between them, or the whole value
+// wrapped in quotes. Anything still wrong comes back as a clear message.
+let usersCache = null;
 function users() {
-  try { return JSON.parse(env.USERS || '[]'); } catch { throw new Error('USERS env var is not valid JSON'); }
+  if (usersCache) return usersCache;
+  let raw = String(env.USERS || '').trim();
+  if (!raw) throw httpError(500, 'Setup problem: the USERS environment variable is empty. See SETUP.md step 4.');
+  raw = raw.replace(/[\u201C\u201D\u2033]/g, '"').replace(/[\u2018\u2019]/g, "'");
+  if (/^'.*'$/s.test(raw) || /^".*"$/s.test(raw) && !raw.startsWith('"{')) raw = raw.slice(1, -1).trim();
+  raw = raw.replace(/}\s*,?\s*{/g, '},{').replace(/,\s*]$/, ']');
+  if (raw.startsWith('{')) raw = `[${raw}]`;
+  let list;
+  try {
+    list = JSON.parse(raw);
+  } catch (e) {
+    throw httpError(500, `Setup problem: USERS is not valid JSON (${e.message}). Paste the add-user lines again inside [ ], separated by commas.`);
+  }
+  if (!Array.isArray(list)) list = [list];
+  list.forEach((u, i) => {
+    const missing = ['username', 'name', 'role', 'hash'].filter((k) => !u || !u[k]);
+    if (missing.length) throw httpError(500, `Setup problem: USERS entry ${i + 1} is missing ${missing.join(', ')}.`);
+    if (!['student', 'admin'].includes(u.role)) throw httpError(500, `Setup problem: USERS entry ${i + 1} has role "${u.role}". Use student or admin.`);
+    if (!String(u.hash).startsWith('scrypt$')) throw httpError(500, `Setup problem: USERS entry ${i + 1} has a hash that did not come from add-user.mjs.`);
+  });
+  usersCache = list;
+  return list;
 }
 
 function login({ username, password }) {
@@ -203,8 +229,20 @@ function verifyJwt(token) {
   return claims.exp > Date.now() / 1000 ? claims : null;
 }
 function secret() {
-  if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be at least 32 characters');
+  if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) throw httpError(500, 'Setup problem: JWT_SECRET must be at least 32 characters. See SETUP.md step 4.');
   return env.JWT_SECRET;
+}
+
+// A safe one-line hint for the most common setup mistakes. Never echoes secrets.
+function hint(err) {
+  const m = String(err && err.message || '');
+  if (/SHEET_ID, GOOGLE_CLIENT_EMAIL and GOOGLE_PRIVATE_KEY/.test(m)) return 'a Google setting is missing in the Lambda environment variables.';
+  if (/Google auth failed|invalid_grant|DECODER|PEM|asn1|private key/i.test(m)) return 'Google rejected the service account key. Re-copy GOOGLE_PRIVATE_KEY on one line with its \\n characters.';
+  if (/PERMISSION_DENIED|"code":\s*403/.test(m)) return 'the Google Sheet is not shared with the service account email as Editor.';
+  if (/"code":\s*404|NOT_FOUND/.test(m)) return 'SHEET_ID does not match a Google Sheet.';
+  if (/SERVICE_DISABLED|has not been used|is disabled/.test(m)) return 'the Google Sheets API is not enabled in the Google Cloud project.';
+  if (/PROOF_BUCKET/.test(m)) return 'PROOF_BUCKET is missing.';
+  return 'something unexpected went wrong.';
 }
 
 // ---------- helpers ----------
