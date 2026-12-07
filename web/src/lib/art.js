@@ -4,7 +4,7 @@ import { dressSvg, emptyHanger, doodleFlower } from './dresses.js';
 function toUrl(svg) {
   const out = svg
     .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
-    .replace(/class="dress-note"/g, 'font-family="Caveat, cursive" font-size="13" fill="#D4006F"');
+    .replace(/class="dress-note"/g, 'font-family="-apple-system, Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="500" fill="#D6246E"');
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(out)}`;
 }
 

@@ -2,28 +2,53 @@
 // Every value comes from a theme token.
 import * as stylex from '@stylexjs/stylex';
 
-const fade = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(4px)' }, to: { opacity: 1, transform: 'none' } });
+const fade = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(12px)' }, to: { opacity: 1, transform: 'none' } });
+const rise = stylex.keyframes({ from: { opacity: 0, transform: 'translateY(24px) scale(0.96)' }, to: { opacity: 1, transform: 'none' } });
+const EASE = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
 const fall = stylex.keyframes({ from: { transform: 'translateY(-10vh) rotate(0deg)', opacity: 1 }, to: { transform: 'translateY(105vh) rotate(540deg)', opacity: 0.8 } });
 
 export const s = stylex.create({
-  script: { fontFamily: 'Caveat, "Bradley Hand", cursive', fontWeight: 700, lineHeight: 1 },
+  script: { fontWeight: 500, letterSpacing: '-0.01em', lineHeight: 1.3, fontSize: 'var(--font-size-sm)' },
   scriptLg: { fontSize: 'var(--font-size-2xl)' },
   scriptXl: { fontSize: 'var(--font-size-3xl)' },
   accent: { color: 'var(--color-accent)' },
-  display: { fontFamily: 'var(--font-family-heading)', fontWeight: 800, lineHeight: 1 },
-  bigNumber: { fontFamily: 'var(--font-family-heading)', fontWeight: 800, fontSize: 'var(--font-size-4xl)', lineHeight: 1, color: 'var(--color-accent)' },
-  tilt: { transform: 'rotate(-3deg)', transformOrigin: 'left' },
-  fade: { animationName: fade, animationDuration: '600ms', animationTimingFunction: 'ease' },
+  display: { fontFamily: 'var(--font-family-heading)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 },
+  bigNumber: { fontFamily: 'var(--font-family-heading)', fontWeight: 700, letterSpacing: '-0.04em', fontSize: 'var(--font-size-4xl)', lineHeight: 1, color: 'var(--color-text-primary)' },
+  tilt: {},
+  fade: { animationName: fade, animationDuration: '700ms', animationTimingFunction: EASE, animationFillMode: 'both' },
+  rise: (delay) => ({ animationName: rise, animationDuration: '900ms', animationTimingFunction: EASE, animationFillMode: 'both', animationDelay: delay }),
+
+  // Hero and page titles
+  heroTop: { paddingTop: 'clamp(3rem, 8vw, 6rem)' },
+  eyebrow: { color: 'var(--color-accent)', fontWeight: 600, fontSize: 'var(--font-size-md)', letterSpacing: '-0.01em' },
+  heroTitle: { display: 'block', fontWeight: 700, fontSize: 'clamp(2.75rem, 7vw, 5rem)', letterSpacing: '-0.045em', lineHeight: 1.04, color: 'var(--color-text-primary)' },
+  heroGradient: {
+    display: 'block', fontSize: 'inherit', fontWeight: 'inherit', letterSpacing: 'inherit', lineHeight: 'inherit', backgroundImage: 'linear-gradient(90deg, #D6246E 0%, #A0459B 55%, #5E5CE6 100%)',
+    backgroundClip: 'text', WebkitBackgroundClip: 'text', color: 'transparent', paddingBottom: '0.08em',
+  },
+  heroSub: { fontSize: 'clamp(1.125rem, 2vw, 1.375rem)', lineHeight: 1.4, letterSpacing: '-0.015em', maxWidth: '40rem', fontWeight: 400 },
+  pageTitle: { fontWeight: 700, fontSize: 'clamp(2.5rem, 6vw, 4rem)', letterSpacing: '-0.045em', lineHeight: 1.05, color: 'var(--color-text-primary)' },
+  quote: { fontWeight: 600, fontSize: 'clamp(1.125rem, 2.2vw, 1.5rem)', letterSpacing: '-0.02em', lineHeight: 1.35, color: 'var(--color-text-primary)' },
+  stage: {
+    width: '100%', maxWidth: '60rem', paddingTop: 'var(--spacing-8)', paddingInline: 'var(--spacing-6)', paddingBottom: 'var(--spacing-4)',
+    borderRadius: '28px', backgroundImage: 'linear-gradient(180deg, #FFFFFF 0%, #FBF5F8 100%)',
+    boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 20px 50px rgba(0,0,0,0.06)', overflow: 'hidden',
+  },
+  stageDress: { width: 'clamp(4rem, 11vw, 7.5rem)', height: 'auto', flexShrink: 1, minWidth: 0 },
+  brandMark: { width: '1.125rem', height: 'auto' },
+  brandText: { letterSpacing: '-0.02em' },
+  demoBar: { backgroundColor: 'var(--color-background-surface)', borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'var(--color-border)' },
+  footer: { borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: 'var(--color-border)', maxWidth: '80rem', marginInline: 'auto', width: '100%' },
   page: { marginInline: 'auto', width: '100%' },
   sticky: { position: { default: 'sticky', '@media (max-width: 900px)': 'static' }, top: 'var(--spacing-4)' },
 
   // Brand bar on the login and header
   inkBar: { borderBottomWidth: 'var(--spacing-0-5)', borderBottomStyle: 'solid', borderBottomColor: 'var(--color-text-primary)' },
-  quoteBand: { backgroundColor: 'var(--color-accent-muted)' },
+  quoteBand: {},
 
   // Art
   dress: { display: 'block', width: '100%', height: 'auto' },
-  dressLogin: { display: 'block', width: '100%', maxWidth: '18rem', height: 'auto', filter: 'drop-shadow(0.4rem 0.5rem 0 var(--color-accent-muted))' },
+  dressLogin: { display: 'block', width: '100%', maxWidth: '11rem', height: 'auto', filter: 'drop-shadow(0 18px 24px rgba(0,0,0,0.08))' },
   flower: { width: 'var(--spacing-6)', height: 'var(--spacing-6)', flexShrink: 0 },
   avatarDress: { width: 'var(--spacing-6)', height: 'auto' },
   postDress: { width: '5.5rem', flexShrink: 0 },
@@ -32,7 +57,7 @@ export const s = stylex.create({
   // Stories row: deadline countdown bubbles
   storyRing: {
     width: '4.25rem', height: '4.25rem', borderRadius: 'var(--radius-full)', padding: 'var(--spacing-0-5)',
-    backgroundImage: 'conic-gradient(var(--color-accent), var(--color-warning), var(--color-accent))',
+    backgroundImage: 'linear-gradient(135deg, #D6246E, #5E5CE6)',
   },
   storyRingCalm: { backgroundImage: 'none', backgroundColor: 'var(--color-border-emphasized)' },
   storyInner: {
@@ -54,13 +79,13 @@ export const s = stylex.create({
 
   // Calendar month grid
   calGrid: { borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: 'var(--color-border)', borderInlineStartWidth: '1px', borderInlineStartStyle: 'solid', borderInlineStartColor: 'var(--color-border)' },
-  calHead: { backgroundColor: 'var(--color-background-inverted)', color: 'var(--color-on-dark)', textAlign: 'center' },
+  calHead: { color: 'var(--color-text-secondary)', textAlign: 'center' },
   calDay: {
     minHeight: '6rem', borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'var(--color-border)',
     borderInlineEndWidth: '1px', borderInlineEndStyle: 'solid', borderInlineEndColor: 'var(--color-border)', minWidth: 0,
   },
-  calOut: { backgroundColor: 'var(--color-background-muted)' },
-  calToday: { backgroundColor: 'var(--color-accent-muted)' },
+  calOut: { backgroundColor: '#FAFAFC' },
+  calToday: { backgroundColor: 'rgba(214,36,110,0.06)' },
 
   // Goal breakdown
   swatch: { width: 'var(--spacing-3)', height: 'var(--spacing-3)', borderRadius: 'var(--radius-full)', flexShrink: 0 },
@@ -71,12 +96,12 @@ export const s = stylex.create({
   // Weekly streak strip
   week: { flexGrow: 1, height: 'var(--spacing-2)', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-background-muted)' },
   weekDone: { backgroundColor: 'var(--color-accent)' },
-  weekNow: { outlineWidth: '2px', outlineStyle: 'dashed', outlineColor: 'var(--color-accent)', outlineOffset: '2px' },
+  weekNow: { outlineWidth: '1.5px', outlineStyle: 'solid', outlineColor: 'var(--color-accent)', outlineOffset: '2px' },
 
   // Count tile for "Next up"
   countTile: {
     width: '3.5rem', flexShrink: 0, borderRadius: 'var(--radius-element)', paddingBlock: 'var(--spacing-1)',
-    backgroundColor: 'var(--color-background-inverted)', color: 'var(--color-on-dark)',
+    backgroundColor: 'var(--color-background-muted)', color: 'var(--color-text-primary)',
   },
   countUrgent: { backgroundColor: 'var(--color-accent)', color: 'var(--color-on-accent)' },
   onDark: { color: 'inherit' },

@@ -62,13 +62,15 @@ export function Parents() {
               <List hasDividers edge="flush">
                 {pending.map((x) => (
                   <ListItem key={x.id} label={<Text weight="bold">{x.name}</Text>}
-                    description={`Submitted ${fmtStamp(x.submittedAt)} · deadline ${fmtDate(x.deadline) || 'none'}`}
-                    endContent={(
-                      <HStack gap={1}>
+                    description={(
+                      <VStack gap={2}>
+                      <Text type="supporting" color="secondary">{`Submitted ${fmtStamp(x.submittedAt)} · deadline ${fmtDate(x.deadline) || 'none'}`}</Text>
+                      <HStack gap={1} wrap="wrap">
                         <Button size="sm" variant="ghost" label="View proof" onClick={() => open('viewProof', x)} />
                         <Button size="sm" variant="primary" label="Approve" clickAction={() => run(() => call('PATCH', `/scholarships/${x.id}`, { approval: 'Approved', approvalNote: '' }), 'Approved. A new dress is in the closet.')} />
                         <Button size="sm" label="Send back" onClick={() => open('sendBack', x)} />
                       </HStack>
+                      </VStack>
                     )} />
                 ))}
               </List>

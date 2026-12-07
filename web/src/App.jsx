@@ -7,17 +7,19 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Badge } from '@astryxdesign/core/Badge';
-import { Token } from '@astryxdesign/core/Token';
-import { Section } from '@astryxdesign/core/Section';
+import { Link } from '@astryxdesign/core/Link';
+import * as stylex from '@stylexjs/stylex';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { useToast } from '@astryxdesign/core/Toast';
 import { CONFIG } from './lib/config.js';
 import { DEMO, session, call, resetDemo } from './lib/api.js';
-import { pendingWin } from './lib/ledger.js';
+import { pendingWin, settingsMap } from './lib/ledger.js';
+import { dressUrl } from './lib/art.js';
+import { money, dressState } from './lib/format.js';
 import { QUOTES } from './lib/quotes.js';
-import { Store } from './store.js';
+import { Store, useStore } from './store.js';
 import { s, cols } from './styles.js';
-import { Flower, Confetti } from './ui.jsx';
+import { Confetti } from './ui.jsx';
 import { Login } from './views/Login.jsx';
 import { Feed } from './views/Feed.jsx';
 import { CalendarView } from './views/Calendar.jsx';
@@ -103,40 +105,37 @@ export function App() {
         variant="surface"
         topNav={(
           <TopNav
-            heading={<Brand approved={approved} />}
+            heading={<Brand />}
             centerContent={(
-              <HStack gap={1} wrap="wrap">
+              <HStack gap={0.5} wrap="wrap">
                 {tabs.map(([k, label]) => (
                   <TopNavItem key={k} label={label} href={`#${k}`} isSelected={current === k}
-                    {...(k === 'parents' && pending ? { children: <HStack gap={1} align="center"><Text>{label}</Text><Badge variant="pink" label={String(pending)} /></HStack> } : {})} />
+                    {...(k === 'parents' && pending ? { children: <HStack gap={1} align="center"><Text size="sm">{label}</Text><Badge variant="pink" label={String(pending)} /></HStack> } : {})} />
                 ))}
               </HStack>
             )}
             endContent={(
               <HStack gap={2} align="center">
-                <HStack gap={2} align="center" xstyle={cols.wideOnly}>
-                <Text weight="semibold">{data.me.name}</Text>
-                <Token size="sm" color={store.isAdmin ? 'gray' : 'pink'} label={store.isAdmin ? 'Parent' : 'Student'} />
-                </HStack>
+                <Text size="sm" color="secondary" xstyle={cols.wideOnly}>{`${data.me.name} · ${store.isAdmin ? 'Parent' : 'Student'}`}</Text>
                 <Button size="sm" variant="ghost" label="Sign out" onClick={logout} />
               </HStack>
             )}
           />
         )}
       >
-        <QuoteBand />
         {DEMO && (
-          <Banner status="warning" container="section" title="Demo mode with sample data"
-            description="Nothing is saved to Google Sheets yet."
-            endContent={<Button size="sm" variant="ghost" label="Reset sample data" onClick={() => { resetDemo(); run(() => call('GET', '/data'), 'Sample data reset.'); }} />} />
+          <HStack gap={2} hAlign="center" align="center" wrap="wrap" paddingBlock={2} paddingInline={4} xstyle={s.demoBar}>
+            <Text size="sm" color="secondary">Demo mode with sample data. Nothing is saved to Google Sheets yet.</Text>
+            <Link size="sm" onClick={() => { resetDemo(); run(() => call('GET', '/data'), 'Sample data reset.'); }}>Reset sample data</Link>
+          </HStack>
         )}
-        <VStack gap={5} paddingInline={6} paddingBlock={6} maxWidth="80rem" xstyle={s.page}>
+        {current === 'feed' ? <Hero approved={approved} /> : <PageTitle tab={current} />}
+        <VStack key={current} gap={5} paddingInline={6} paddingBlockEnd={8} maxWidth="80rem" xstyle={[s.page, s.fade]}>
           <View />
         </VStack>
-        <HStack gap={2} hAlign="center" align="center" paddingBlockEnd={8} paddingInline={4}>
-          <Flower tone="pink" />
-          <Text type="supporting" color="secondary">Original artwork. Quotes from 27 Dresses (2008) are short excerpts for family fun.</Text>
-        </HStack>
+        <VStack gap={1} hAlign="center" paddingBlock={6} paddingInline={4} xstyle={s.footer}>
+          <Text size="sm" color="secondary" justify="center">Original artwork. Quotes from 27 Dresses (2008) are short excerpts for family fun.</Text>
+        </VStack>
       </AppShell>
       <Dialogs dialog={dialog} />
       <Confetti key={party} isActive={party > 0} />
@@ -144,35 +143,74 @@ export function App() {
   );
 }
 
-function Brand({ approved }) {
+const TITLES = {
+  calendar: ['Calendar.', 'Every deadline, one glance away.'],
+  closet: ['The closet.', 'Twenty-seven hangers. One for every application.'],
+  scholarships: ['Scholarships.', 'Everything on the list, in one place.'],
+  money: ['The accounting.', 'Every dollar on its way to the goal.'],
+  parents: ['For parents.', 'Approve proofs, confirm wins, set rewards.'],
+};
+
+function PageTitle({ tab }) {
+  const [title, sub] = TITLES[tab] || ['', ''];
   return (
-    <VStack gap={0.5} paddingBlock={1}>
-      <Text xstyle={[s.script, s.tilt]} size="xl">{`${CONFIG.studentName}'s`}</Text>
-      <HStack gap={1.5} align="end">
-        <Text xstyle={s.bigNumber}>{approved}</Text>
-        <Text xstyle={[s.display, s.accent]} size="3xl">Dresses</Text>
-      </HStack>
+    <VStack key={tab} gap={2} hAlign="center" paddingBlockEnd={8} paddingInline={6} xstyle={[s.fade, s.heroTop]}>
+      <Text xstyle={s.pageTitle}>{title}</Text>
+      <Text xstyle={s.heroSub} color="secondary" justify="center">{sub}</Text>
     </VStack>
   );
 }
 
-function QuoteBand() {
+function Hero({ approved }) {
+  const { data, open, go } = useStore();
+  const st = settingsMap(data.settings);
+  const t = data.totals;
+  const rack = data.scholarships.filter((x) => x.approval === 'Approved')
+    .sort((a, b) => String(b.approvedAt).localeCompare(String(a.approvedAt))).slice(0, 7);
+  return (
+    <VStack gap={6} hAlign="center" paddingBlockEnd={10} paddingInline={6} xstyle={[s.fade, s.heroTop]}>
+      <VStack gap={3} hAlign="center">
+        <Text xstyle={s.eyebrow}>{`${CONFIG.studentName}'s Scholarship Closet`}</Text>
+        <Text xstyle={s.heroTitle} justify="center">
+          {`${approved} dress${approved === 1 ? '' : 'es'}.`}
+          <Text xstyle={s.heroGradient}>One dream school.</Text>
+        </Text>
+        <Text xstyle={s.heroSub} color="secondary" justify="center">
+          {`${money(t.total)} raised toward ${money(t.goal)} for ${st.goalName}. ${t.pct.toFixed(1)}% of the way there.`}
+        </Text>
+      </VStack>
+      <HStack gap={4} align="center" hAlign="center" wrap="wrap">
+        <Button variant="primary" size="lg" label="Add a scholarship" onClick={() => open('new', {})} />
+        <Link onClick={() => go('closet')}>See the closet ›</Link>
+      </HStack>
+      <HStack gap={3} hAlign="center" align="end" xstyle={s.stage}>
+        {(rack.length ? rack : [{ id: 'login-dress' }]).map((x, i) => (
+          <img key={x.id} src={dressUrl(x.id, x.name ? dressState(x) : 'approved')} alt="" {...stylex.props(s.stageDress, s.rise(`${i * 70}ms`))} />
+        ))}
+      </HStack>
+      <QuoteLine />
+    </VStack>
+  );
+}
+
+function Brand() {
+  return (
+    <HStack gap={1.5} align="center">
+      <img src={dressUrl('brand-mark', 'approved')} alt="" {...stylex.props(s.brandMark)} />
+      <Text weight="semibold" xstyle={s.brandText}>Closet</Text>
+    </HStack>
+  );
+}
+
+function QuoteLine() {
   const [i, setI] = useState(() => Math.floor(Math.random() * QUOTES.length));
   useEffect(() => { const t = setInterval(() => setI((n) => (n + 1) % QUOTES.length), 12000); return () => clearInterval(t); }, []);
   const q = QUOTES[i];
   return (
-    <Section variant="transparent" padding={3} paddingInline={6} xstyle={s.quoteBand}>
-      <HStack key={i} gap={3} align="center" hAlign="center" xstyle={s.fade}>
-        <Flower />
-        <VStack gap={1}>
-          <Text weight="semibold">
-            {`“${q.line}” `}
-            <Text type="supporting" color="secondary">{q.who}</Text>
-          </Text>
-          <Text xstyle={[s.script, s.accent]} size="xl">{q.note}</Text>
-        </VStack>
-      </HStack>
-    </Section>
+    <VStack key={i} gap={1} hAlign="center" maxWidth="44rem" xstyle={s.fade}>
+      <Text xstyle={s.quote} justify="center">{`“${q.line}”`}</Text>
+      <Text size="sm" color="secondary" justify="center">{`${q.who} · ${q.note}`}</Text>
+    </VStack>
   );
 }
 

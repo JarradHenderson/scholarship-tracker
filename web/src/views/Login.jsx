@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Card } from '@astryxdesign/core/Card';
-import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Button } from '@astryxdesign/core/Button';
@@ -10,7 +9,7 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { FormLayout } from '@astryxdesign/core/FormLayout';
 import { CONFIG } from '../lib/config.js';
 import { DEMO, login } from '../lib/api.js';
-import { Dress, Script } from '../ui.jsx';
+import { Dress } from '../ui.jsx';
 import { s } from '../styles.js';
 
 export function Login({ onIn, toast }) {
@@ -20,18 +19,16 @@ export function Login({ onIn, toast }) {
     try { onIn(await login(u, p)); } catch (e) { toast(e.message, 'error'); }
   };
   return (
-    <HStack gap={8} hAlign="center" align="center" wrap="wrap" padding={8} minHeight="100dvh">
-      <VStack width="18rem" hAlign="center">
-        <Dress id="login-dress" state="approved" size="login" />
+    <VStack gap={8} hAlign="center" vAlign="center" padding={8} minHeight="100dvh" xstyle={s.fade}>
+      <VStack gap={3} hAlign="center">
+        <VStack width="11rem" hAlign="center"><Dress id="login-dress" state="approved" size="login" /></VStack>
+        <Text xstyle={s.eyebrow}>{`${CONFIG.studentName}'s`}</Text>
+        <Text xstyle={s.pageTitle} justify="center">Scholarship Closet.</Text>
+        <Text xstyle={s.heroSub} color="secondary" justify="center">Every application is a dress. Fill the closet. Fund the dream.</Text>
       </VStack>
-      <Card width="26rem" maxWidth="100%" padding={6} elevation="med">
+      <Card width="24rem" maxWidth="100%" padding={6}>
         <form onSubmit={(e) => { e.preventDefault(); signIn(username, password); }}>
           <VStack gap={4}>
-            <VStack gap={1}>
-              <Script size="3xl" isAccent>{`${CONFIG.studentName}'s`}</Script>
-              <Heading level={1} type="display-2">Scholarship <Text type="inherit" color="accent">Closet</Text></Heading>
-              <Text color="secondary">Every application is a dress. Fill the closet, fund the dream.</Text>
-            </VStack>
             <FormLayout>
               <TextInput label="Username" value={username} onChange={setUsername} autoComplete="username" isRequired />
               <TextInput label="Password" type="password" value={password} onChange={setPassword} autoComplete="current-password" isRequired={!DEMO} isOptional={DEMO} />
@@ -49,6 +46,6 @@ export function Login({ onIn, toast }) {
           </VStack>
         </form>
       </Card>
-    </HStack>
+    </VStack>
   );
 }

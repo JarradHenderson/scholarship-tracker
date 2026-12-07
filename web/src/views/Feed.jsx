@@ -117,7 +117,7 @@ function Profile() {
           <Text type="supporting"><Text weight="bold">{money(t.total)}</Text>{` of ${money(t.goal)} for ${st.goalName}`}</Text>
           <ProgressBar label="Goal progress" isLabelHidden value={Math.max(t.pct, 0.8)} />
         </VStack>
-        <Card variant={streak.thisWeekDone ? 'green' : 'pink'} padding={3}>
+        <Card variant="muted" padding={3}>
           <VStack gap={2}>
             <Text type="supporting" weight="bold">{streakLine}</Text>
             <StreakStrip streak={streak} />
@@ -216,7 +216,7 @@ function Post({ x }) {
 
   const dressBlock = (state, title, line) => (
     <HStack gap={4} align="center">
-      <ClickableCard label={`Open ${sch.name}`} padding={1} variant="pink" onClick={() => open('edit', sch)}>
+      <ClickableCard label={`Open ${sch.name}`} padding={1} variant="muted" onClick={() => open('edit', sch)}>
         <Dress id={sch.id} state={state} size="post" name={dressStyle(sch.id, state)} />
       </ClickableCard>
       <VStack gap={1} xstyle={cols.grow}>
@@ -280,7 +280,7 @@ function Post({ x }) {
   } else if (x.key === 'bonus') {
     tag = ['Bonus', 'yellow'];
     body = (
-      <Card variant="yellow" padding={4}>
+      <Card variant="muted" padding={4}>
         <VStack gap={1}>
           <Heading level={4}>{x.e.label === 'Surprise bonus' ? 'Mystery bonus unlocked' : x.e.label}</Heading>
           <Text>{x.e.amount == null ? 'Sealed until reveal day.' : `${money(x.e.amount, true)} from Mom and Dad.`} {x.e.scholarship || ''}</Text>
