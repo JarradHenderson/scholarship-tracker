@@ -8,9 +8,11 @@ const sheetIds = {};
 const headers = {};
 
 function cfg() {
-  const id = process.env.SHEET_ID;
-  const email = process.env.GOOGLE_CLIENT_EMAIL;
-  const key = (process.env.GOOGLE_PRIVATE_KEY || '').replace(/\\n/g, '\n');
+  // Accept a full sheet link as well as the bare ID, and strip stray quotes or spaces.
+  const rawId = String(process.env.SHEET_ID || '').trim().replace(/^["']|["']$/g, '');
+  const id = (rawId.match(/\/d\/([\w-]{20,})/) || [])[1] || rawId;
+  const email = String(process.env.GOOGLE_CLIENT_EMAIL || '').trim().replace(/^["']|["']$/g, '');
+  const key = String(process.env.GOOGLE_PRIVATE_KEY || '').trim().replace(/^["']|["'],?$/g, '').replace(/\\n/g, '\n');
   if (!id || !email || !key) throw new Error('SHEET_ID, GOOGLE_CLIENT_EMAIL and GOOGLE_PRIVATE_KEY must be set');
   return { id, email, key };
 }

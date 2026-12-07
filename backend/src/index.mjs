@@ -233,16 +233,21 @@ function secret() {
   return env.JWT_SECRET;
 }
 
-// A safe one-line hint for the most common setup mistakes. Never echoes secrets.
+// A one-line hint for the common setup mistakes, plus Google's own words.
+// Never echoes secrets: the service account email is not secret.
 function hint(err) {
   const m = String(err && err.message || '');
-  if (/SHEET_ID, GOOGLE_CLIENT_EMAIL and GOOGLE_PRIVATE_KEY/.test(m)) return 'a Google setting is missing in the Lambda environment variables.';
-  if (/Google auth failed|invalid_grant|DECODER|PEM|asn1|private key/i.test(m)) return 'Google rejected the service account key. Re-copy GOOGLE_PRIVATE_KEY on one line with its \\n characters.';
-  if (/PERMISSION_DENIED|"code":\s*403/.test(m)) return 'the Google Sheet is not shared with the service account email as Editor.';
-  if (/"code":\s*404|NOT_FOUND/.test(m)) return 'SHEET_ID does not match a Google Sheet.';
-  if (/SERVICE_DISABLED|has not been used|is disabled/.test(m)) return 'the Google Sheets API is not enabled in the Google Cloud project.';
+  const g = (m.match(/"message":\s*"([^"]{0,300})/) || [])[1];
+  const said = g ? ` Google said: "${g}"` : '';
+  const who = env.GOOGLE_CLIENT_EMAIL ? ` The Lambda is using ${env.GOOGLE_CLIENT_EMAIL}.` : '';
+  if (/SHEET_ID, GOOGLE_CLIENT_EMAIL and GOOGLE_PRIVATE_KEY/.test(m)) return 'a Google setting is missing in the Lambda environment variables (SHEET_ID, GOOGLE_CLIENT_EMAIL, GOOGLE_PRIVATE_KEY).';
+  if (/SERVICE_DISABLED|has not been used in project|it is disabled/i.test(m)) return `the Google Sheets API is not turned on in the Google Cloud project that owns the service account. Enable it at console.cloud.google.com/apis/library/sheets.googleapis.com (pick that project), wait 2 minutes, then reload.${said}`;
+  if (/Google auth failed|invalid_grant|invalid_client|DECODER|PEM|asn1|private key/i.test(m)) return `Google rejected the service account sign-in. Check GOOGLE_CLIENT_EMAIL and GOOGLE_PRIVATE_KEY come from the same key file.${said}`;
+  if (/not supported for this document|FAILED_PRECONDITION/i.test(m)) return `SHEET_ID points to an uploaded Excel file, not a Google Sheet. In Sheets use File > Save as Google Sheets and use the new ID.${said}`;
+  if (/PERMISSION_DENIED|"code":\s*403/.test(m)) return `the Google Sheet is not shared with the service account as Editor, or SHEET_ID names a different file.${who}${said}`;
+  if (/"code":\s*404|NOT_FOUND/.test(m)) return `SHEET_ID does not match a Google Sheet. Use only the ID between /d/ and /edit.${said}`;
   if (/PROOF_BUCKET/.test(m)) return 'PROOF_BUCKET is missing.';
-  return 'something unexpected went wrong.';
+  return `something unexpected went wrong.${said}`;
 }
 
 // ---------- helpers ----------
