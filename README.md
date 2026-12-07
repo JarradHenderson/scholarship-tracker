@@ -15,7 +15,7 @@ A scholarship tracker with a *27 Dresses* theme. Every submitted application bec
 - **Rewards.** $10 per approved submission (editable). A finalist bonus and a win bonus percentage, both hidden from Hendrix until you reveal them.
 - **Bonus challenges.** Parents create challenges such as "next win gets 20%" or "$50 for two local wins". Each can be shown or kept as a mystery card.
 - **Progress and accounting.** A progress bar toward $103,821 split into scholarship awards, graduation gifts and bonuses, plus a ledger showing who pays each amount.
-- **Theme.** Original dress illustrations in 12 theme-wedding styles (southern belle, sari drape, rodeo, luau, bubble, ballet, goddess, mermaid, flapper and more), plus a bride's gown for every win, a closet rail with 27 hangers, rotating movie quotes, and the poster's white, black and hot pink palette.
+- **Theme.** 15 original dress illustrations inspired by the film's bridesmaid dresses (southern belle, rodeo, sari, kimono, gothic, emerald puff, prom ruffles, sunshine, aqua suit, powder blue ruffle, coral drape and more), plus a bride's gown for every win, a closet rail with 27 hangers, rotating movie quotes, and the poster's white, black and hot pink palette.
 
 ## How it fits together
 
