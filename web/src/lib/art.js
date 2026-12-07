@@ -1,0 +1,18 @@
+// Turns the hand-drawn SVG strings from dresses.js into image URLs.
+import { dressSvg, emptyHanger, doodleFlower } from './dresses.js';
+
+function toUrl(svg) {
+  const out = svg
+    .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
+    .replace(/class="dress-note"/g, 'font-family="Caveat, cursive" font-size="13" fill="#D4006F"');
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(out)}`;
+}
+
+const cache = new Map();
+export function dressUrl(id, state) {
+  const key = `${id}|${state}`;
+  if (!cache.has(key)) cache.set(key, toUrl(dressSvg(id, state)));
+  return cache.get(key);
+}
+export const hangerUrl = toUrl(emptyHanger());
+export const flowerUrl = (fill = '#FFFFFF') => toUrl(doodleFlower(40, fill));

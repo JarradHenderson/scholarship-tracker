@@ -18,7 +18,7 @@ You will collect six values along the way. Keep a note open:
 1. Go to https://sheets.new and name the sheet "Hendrix Scholarship Tracker".
 2. Copy the ID from the address bar. It is the long string between `/d/` and `/edit`.
    Example: `https://docs.google.com/spreadsheets/d/`**`1AbC...xyz`**`/edit`
-3. Leave the sheet empty. The backend creates three tabs on first use: Scholarships, Challenges and Settings. The Scholarships tab starts with your list from [`docs/js/starter.js`](docs/js/starter.js) (KDL Foundation Black & Gold and NAACP Lansing Free to Learn).
+3. Leave the sheet empty. The backend creates three tabs on first use: Scholarships, Challenges and Settings. The Scholarships tab starts with your list from [`web/src/lib/starter.js`](web/src/lib/starter.js) (KDL Foundation Black & Gold and NAACP Lansing Free to Learn).
 
 ## 2. Create a Google service account
 
@@ -98,7 +98,7 @@ Only password hashes are stored. To change a password later, rerun the command a
 
 ## 6. Point the dashboard at the API and publish it
 
-1. Edit [`docs/config.js`](docs/config.js) and paste the Function URL into `apiUrl`. Commit the change.
+1. Edit [`web/public/config.js`](web/public/config.js) and paste the Function URL into `apiUrl`. Then also make the same edit in `docs/config.js` (or run `npm run build` in `web/`, which copies it). Commit both.
 2. In GitHub, open the repo's **Settings > Pages**. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/docs`, then **Save**.
 3. After a minute the site is live at `https://jarradhenderson.github.io/scholarship-tracker/`.
 
@@ -113,7 +113,7 @@ GitHub Pages on a private repo needs a paid GitHub plan. If you are on the free 
 
 ## Updating the backend
 
-After a change in `backend/src` or `docs/js/ledger.js`, run `bash backend/build.sh` and upload the new `backend/dist/lambda.zip` in the Lambda console.
+After a change in `backend/src` or `web/src/lib/ledger.js`, run `bash backend/build.sh` and upload the new `backend/dist/lambda.zip` in the Lambda console.
 
 ## Troubleshooting
 
