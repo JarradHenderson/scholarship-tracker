@@ -4,6 +4,6 @@
 // This file is copied to docs/config.js by `npm run build` in web/.
 // You can also edit docs/config.js directly; the next build overwrites it.
 window.CLOSET_CONFIG = {
-  apiUrl: '',
+  apiUrl: 'https://ivm7lphnpb62bd2z5ieoaxc6za0tkjbw.lambda-url.us-east-2.on.aws/',
   studentName: 'Hendrix',
 };

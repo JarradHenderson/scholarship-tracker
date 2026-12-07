@@ -119,6 +119,7 @@ After a change in `backend/src` or `web/src/lib/ledger.js`, run `bash backend/bu
 
 | Symptom | Fix |
 | --- | --- |
+| "Setup problem: ..." on sign-in | The message names the setting to fix. Edit it under Lambda > Configuration > Environment variables, then save. No re-upload needed. |
 | "Server error" on sign-in or load | Lambda > Monitor > View CloudWatch logs. A Google error usually means the sheet is not shared with the service account, or the private key lost its `\n` characters. |
 | Upload fails with a storage error | Check the bucket CORS from step 3 and the inline policy from step 5. |
 | Browser shows a CORS error | Check `ALLOWED_ORIGIN` matches the site address exactly, with no trailing slash, and that Function URL CORS is turned off. |
