@@ -109,6 +109,9 @@ async function demo(method, path, body = {}) {
   await new Promise((r) => setTimeout(r, 120));
   if (path === '/login') {
     const u = DEMO_USERS[String(body.username || '').toLowerCase()];
+    const db0 = loadDb();
+    db0.logins = [{ at: new Date().toISOString(), username: String(body.username || '').toLowerCase(), name: u ? u.name : '', role: u ? u.role : '', result: u ? 'signed in' : 'unknown username', ip: 'demo', device: 'this browser' }, ...(db0.logins || [])].slice(0, 200);
+    saveDb(db0);
     if (!u) throw new Error('In demo mode, sign in as "hendrix" or "parent" with any password.');
     return { token: 'demo', user: u };
   }
@@ -122,6 +125,10 @@ async function demo(method, path, body = {}) {
 
   try {
     if (method === 'GET' && path === '/data') return view();
+    if (method === 'GET' && path === '/logins') {
+      if (!admin) throw httpError(403, 'Parents only');
+      return { logins: db.logins || [] };
+    }
     if (method === 'POST' && path === '/extract') return demoExtract(body.url);
     if (parts[0] === 'scholarships') {
       if (method === 'POST' && parts.length === 1) {

@@ -6,7 +6,7 @@ A scholarship tracker with a *27 Dresses* theme. Every submitted application bec
 
 - **Social feed.** The home screen reads like a feed: deadline "stories" across the top, a paste-a-link composer, and posts for every save, submission, approval, finalist spot, win, bonus and streak. Everyone can cheer a post, and parents can approve straight from the feed.
 - **Weekly streaks.** A week counts when at least one submission made that week gets approved. Her profile shows the current streak and the last 8 weeks. Parents can add streak challenges, for example $40 for a 4-week streak.
-- **Logins.** Hendrix signs in as the student. Mom and Dad sign in as parents.
+- **Logins.** Hendrix signs in as the student. Mom and Dad sign in as parents. Every sign-in attempt (who, when, result, device, IP) goes to a Logins tab in the sheet, and parents see it on the Parents tab.
 - **Paste a link, get a row.** Hendrix pastes a scholarship link. The backend reads the page and fills in name, sponsor, amount, deadline and requirements. She reviews and saves, and a row lands in the Google Sheet.
 - **Deadline calendar.** A month calendar on the main screen, a "Next up" countdown list, a red banner for anything due within 7 days, and a one-click export to a phone calendar with reminders 3 days and 1 day before.
 - **Proof and approval.** To mark an application Submitted, Hendrix uploads proof (screenshot, PDF or email). A parent views the proof and approves it or sends it back with a note. Only approved submissions earn the $10 graduation gift.

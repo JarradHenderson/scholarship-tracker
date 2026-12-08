@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Grid, GridSpan } from '@astryxdesign/core/Grid';
@@ -14,10 +14,13 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Table } from '@astryxdesign/core/Table';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Spinner } from '@astryxdesign/core/Spinner';
 import { CONFIG } from '../lib/config.js';
 import { call } from '../lib/api.js';
 import { RULES, num, yes, pendingWin } from '../lib/ledger.js';
-import { money, fmtDate, fmtStamp } from '../lib/format.js';
+import { money, fmtDate, fmtStamp, timeAgo } from '../lib/format.js';
 import { useStore, useSettings } from '../store.js';
 
 export function Parents() {
@@ -78,6 +81,7 @@ export function Parents() {
       </Grid>
       <Rewards key={JSON.stringify(st)} st={st} />
       <ChallengeAdmin />
+      <SignIns />
     </VStack>
   );
 }
@@ -168,6 +172,70 @@ function ChallengeAdmin() {
               )} />
           ))}
         </List>
+      </VStack>
+    </Card>
+  );
+}
+
+function SignIns() {
+  const [list, setList] = useState(null);
+  const [error, setError] = useState('');
+  const [limit, setLimit] = useState(50);
+  const load = useCallback(async () => {
+    setList(null);
+    setError('');
+    try { setList((await call('GET', '/logins')).logins || []); } catch (e) { setList([]); setError(e.message); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const fails = (list || []).filter((l) => l.result !== 'signed in').length;
+  const last = {};
+  for (const l of list || []) if (l.result === 'signed in' && !last[l.username]) last[l.username] = l;
+  const rows = (list || []).slice(0, limit).map((l, i) => ({ ...l, rowId: `${i}-${l.at}` }));
+  const columns = [
+    { key: 'at', header: 'When', width: 150, renderCell: (l) => <Text>{new Date(l.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</Text> },
+    {
+      key: 'who', header: 'Who',
+      renderCell: (l) => (
+        <HStack gap={1.5} align="center" wrap="wrap">
+          <Text weight="semibold">{l.name || l.username}</Text>
+          {l.role && <Token size="sm" color={l.role === 'admin' ? 'gray' : 'pink'} label={l.role === 'admin' ? 'Parent' : 'Student'} />}
+        </HStack>
+      ),
+    },
+    { key: 'result', header: 'Result', width: 170, renderCell: (l) => <Token size="sm" color={l.result === 'signed in' ? 'green' : 'red'} label={l.result} /> },
+    { key: 'device', header: 'Device' },
+    { key: 'ip', header: 'IP', width: 140, renderCell: (l) => <Text type="supporting" color="secondary">{l.ip}</Text> },
+  ];
+
+  return (
+    <Card>
+      <VStack gap={4}>
+        <HStack gap={3} hAlign="between" align="start" wrap="wrap">
+          <VStack gap={1}>
+            <Heading level={2}>Sign-ins</Heading>
+            <Text color="secondary">
+              {'Every sign-in attempt, newest first. '}
+              {fails > 0 && <Text weight="bold" color="primary">{`${fails} failed attempt${fails > 1 ? 's' : ''} in this list.`}</Text>}
+            </Text>
+          </VStack>
+          <Button size="sm" label="Refresh" clickAction={load} />
+        </HStack>
+        {!list && <Spinner label="Loading sign-ins" />}
+        {error && <Banner status="error" title="Could not load sign-ins" description={error} />}
+        {list && !error && (
+          <>
+            {Object.keys(last).length > 0 && (
+              <HStack gap={2} wrap="wrap">
+                {Object.values(last).map((l) => <Token key={l.username} label={`${l.name || l.username}: last in ${timeAgo(l.at)}`} />)}
+              </HStack>
+            )}
+            {list.length ? (
+              <Table data={rows} columns={columns} idKey="rowId" density="compact" />
+            ) : <EmptyState isCompact title="No sign-ins recorded yet" />}
+            {list.length > limit && <Button label="Show more" onClick={() => setLimit(limit + 50)} />}
+          </>
+        )}
       </VStack>
     </Card>
   );
