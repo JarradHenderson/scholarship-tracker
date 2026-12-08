@@ -596,6 +596,7 @@ function viewParents() {
   const s = settings();
   const pending = d.scholarships.filter((x) => x.approval === 'Pending');
   const wins = d.scholarships.filter(pendingWin);
+  if (!state.logins && !state.loginsLoading) loadLogins();
   return `
   <section class="card">
     <div class="card-head"><h2 class="marker">Confirm wins</h2><p class="muted">A win counts toward the goal and triggers bonuses only after a parent confirms it.</p></div>
@@ -647,6 +648,42 @@ function viewParents() {
       <button class="btn ghost small" data-action="ch-toggle" data-id="${c.id}" data-field="active">${yes(c.active) ? 'Pause' : 'Resume'}</button>
       <button class="btn ghost small" data-action="ch-delete" data-id="${c.id}">Delete</button>
     </li>`).join('')}</ul>
+  </section>
+  ${signInsCard()}`;
+}
+
+async function loadLogins() {
+  state.loginsLoading = true;
+  try {
+    state.logins = (await call('GET', '/logins')).logins;
+  } catch (e) {
+    state.logins = [];
+    state.loginsError = e.message;
+  }
+  state.loginsLoading = false;
+  if (state.tab === 'parents') render();
+}
+
+function signInsCard() {
+  const list = state.logins;
+  const fails = (list || []).filter((l) => l.result !== 'signed in').length;
+  const last = {};
+  for (const l of list || []) if (l.result === 'signed in' && !last[l.username]) last[l.username] = l;
+  return `<section class="card">
+    <div class="card-head"><h2 class="marker">Sign-ins</h2>
+      <p class="muted">Every sign-in attempt, newest first. ${fails ? `<b>${fails} failed attempt${fails > 1 ? 's' : ''}</b> in this list.` : ''}</p>
+      <button class="btn link" data-action="refresh-logins">Refresh</button></div>
+    ${!list ? '<p class="muted empty-note">Loading...</p>' : state.loginsError ? `<p class="muted">${esc(state.loginsError)}</p>` : `
+    ${Object.keys(last).length ? `<div class="chips">${Object.values(last).map((l) => `<span class="chip-lg">${esc(l.name || l.username)}: last in ${esc(timeAgo(l.at))}</span>`).join('')}</div>` : ''}
+    ${list.length ? `<div class="table-card scroll"><table class="tbl">
+      <thead><tr><th>When</th><th>Who</th><th>Result</th><th>Device</th><th>IP</th></tr></thead>
+      <tbody>${list.slice(0, state.loginsLimit || 50).map((l) => `<tr>
+        <td>${esc(new Date(l.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</td>
+        <td>${esc(l.name || l.username)}${l.role ? ` <span class="pill">${l.role === 'admin' ? 'parent' : 'student'}</span>` : ''}</td>
+        <td>${l.result === 'signed in' ? '<span class="pill green">signed in</span>' : `<span class="pill red">${esc(l.result)}</span>`}</td>
+        <td>${esc(l.device)}</td><td class="muted small">${esc(l.ip)}</td></tr>`).join('')}</tbody>
+    </table></div>
+    ${list.length > (state.loginsLimit || 50) ? '<button class="btn ghost full" data-action="more-logins">Show more</button>' : ''}` : '<p class="muted empty-note">No sign-ins recorded yet.</p>'}`}
   </section>`;
 }
 
@@ -759,13 +796,15 @@ document.addEventListener('click', async (e) => {
   const s = id ? byId(id) : null;
   switch (action) {
     case 'demo-login': await login(el.dataset.user, 'demo'); return boot();
-    case 'logout': session.clear(); state.data = null; return renderLogin();
+    case 'logout': session.clear(); state.data = null; state.logins = null; state.loginsError = ''; return renderLogin();
     case 'reset-demo': resetDemo(); return run(() => call('GET', '/data'), 'Sample data reset.');
     case 'month': {
       const step = Number(el.dataset.step);
       state.month = step === 0 ? firstOfMonth(new Date()) : new Date(state.month.getFullYear(), state.month.getMonth() + step, 1);
       return render();
     }
+    case 'refresh-logins': state.logins = null; state.loginsError = ''; return render();
+    case 'more-logins': state.loginsLimit = (state.loginsLimit || 50) + 50; return render();
     case 'pick-day': state.selDay = el.dataset.day; return render();
     case 'more': state.feedLimit = (state.feedLimit || 25) + 25; return render();
     case 'cheer': return run(() => call('POST', `/scholarships/${id}/cheer`, { event: el.dataset.event }));

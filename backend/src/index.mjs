@@ -17,6 +17,7 @@ const TABS = {
   },
   challenges: { name: 'Challenges', columns: CHALLENGE_COLUMNS },
   settings: { name: 'Settings', columns: SETTINGS_COLUMNS, seed: DEFAULT_SETTINGS },
+  logins: { name: 'Logins', columns: ['at', 'username', 'name', 'role', 'result', 'ip', 'device'] },
 };
 
 const env = process.env;
@@ -32,7 +33,7 @@ export const handler = async (event) => {
       const raw = event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body;
       body = JSON.parse(raw || '{}');
     }
-    if (method === 'POST' && path === '/login') return reply(200, login(body));
+    if (method === 'POST' && path === '/login') return reply(200, await loginAndRecord(body, event));
     if (method === 'GET' && path === '/health') return reply(200, { ok: true });
 
     const user = authenticate(event.headers || {});
@@ -53,6 +54,12 @@ async function route(method, path, body, user) {
   const now = new Date().toISOString();
 
   if (method === 'GET' && path === '/data') return loadView(user);
+
+  if (method === 'GET' && path === '/logins') {
+    if (!admin) throw httpError(403, 'Parents only');
+    const rows = await readTab(TABS.logins);
+    return { logins: rows.map(({ _row, ...r }) => r).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 200) };
+  }
 
   if (method === 'POST' && path === '/extract') return extract(body.url);
 
@@ -186,6 +193,40 @@ function users() {
   });
   usersCache = list;
   return list;
+}
+
+// Sign in, and add a row to the Logins tab for every attempt. A failure to
+// write the log never blocks the sign-in itself.
+async function loginAndRecord(body, event) {
+  let out = null;
+  let failure = null;
+  try { out = login(body); } catch (e) { failure = e; }
+  if (failure && failure.status !== 401) throw failure;
+  const typed = String(body.username || '').trim().toLowerCase().slice(0, 40);
+  const known = users().find((x) => x.username.toLowerCase() === typed);
+  const http = event.requestContext?.http || {};
+  try {
+    await ensureTabs(Object.values(TABS));
+    await writeRow(TABS.logins, {
+      at: new Date().toISOString(),
+      username: typed,
+      name: known ? known.name : '',
+      role: known ? known.role : '',
+      result: out ? 'signed in' : known ? 'wrong password' : 'unknown username',
+      ip: String(http.sourceIp || '').slice(0, 45),
+      device: describeDevice(http.userAgent || ''),
+    });
+  } catch (e) {
+    console.error('Could not record sign-in', e);
+  }
+  if (failure) throw failure;
+  return out;
+}
+
+function describeDevice(ua) {
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'Chromebook' : /Linux/.test(ua) ? 'Linux' : 'Other';
+  const br = /Edg\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'browser';
+  return `${br} on ${os}`;
 }
 
 function login({ username, password }) {
