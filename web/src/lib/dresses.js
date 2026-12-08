@@ -173,6 +173,152 @@ const STYLES = {
       <path d="M38 33 Q50 29 62 33 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>
       <path d="M39 40 Q50 44 61 40 M39 48 Q50 52 61 48" fill="none" stroke="${a}" stroke-width="1.3"/>`,
   },
+  flapper: {
+    name: 'Flapper fringe',
+    f: '#E8C766', a: '#B8912E',
+    draw: (f, a, line) => `
+      <path d="M38 33 Q50 29 62 33 L64 84 Q50 88 36 84 Z" fill="${f}" ${line}/>
+      ${[84, 98, 112].map((y) => `<path d="M${35} ${y} L65 ${y} L66 ${y + 16} L34 ${y + 16} Z" fill="${f}" stroke="${INK}" stroke-width=".9"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${36 + i * 2.8} ${y + 2} l0 14" stroke="${a}" stroke-width=".9"/>`).join('')}`).join('')}
+      <path d="M36 80 Q50 84 64 80" fill="none" stroke="${a}" stroke-width="2.6"/>
+      <path d="M42 34 L42 25 M58 34 L58 25" stroke="${INK}" stroke-width="1"/>
+      <path d="M44 22 Q50 26 56 22" fill="none" stroke="${GOLD}" stroke-width="1.6" stroke-dasharray="1 1.6"/>`,
+  },
+  mermaid: {
+    name: 'Mermaid',
+    f: '#2E8FA3', a: '#7FD0D6',
+    draw: (f, a, line) => `
+      <path d="M39 58 L61 58 Q64 90 58 112 Q72 132 80 152 Q50 158 20 152 Q28 132 42 112 Q36 90 39 58 Z" fill="${f}" ${line}/>
+      <path d="M42 112 Q50 116 58 112" fill="none" stroke="${INK}" stroke-width="1"/>
+      ${[[44, 76], [54, 86], [46, 98], [56, 70]].map(([x, y]) => `<path d="M${x} ${y} q3 -3 6 0" fill="none" stroke="${a}" stroke-width="1.2"/>`).join('')}
+      <path d="M30 140 Q40 132 46 152 M70 140 Q60 132 54 152" fill="none" stroke="${a}" stroke-width="1.2"/>
+      <path d="M38 34 Q44 30 50 36 Q56 30 62 34 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>`,
+  },
+  ballet: {
+    name: 'Ballet tutu',
+    f: '#F9D3DF', a: '#E79AB4',
+    draw: (f, a, line) => `
+      <path d="M38 33 Q50 29 62 33 L61 62 Q50 65 39 62 Z" fill="${f}" ${line}/>
+      <path d="M39 62 Q16 66 12 80 Q30 88 50 86 Q70 88 88 80 Q84 66 61 62 Z" fill="${f}" ${line}/>
+      <path d="M36 66 Q24 74 18 80 M44 66 Q38 76 34 85 M56 66 Q62 76 66 85 M64 66 Q76 74 82 80" fill="none" stroke="${a}" stroke-width="1.1"/>
+      <path d="M41 34 L44 24 M59 34 L56 24" stroke="${INK}" stroke-width=".9"/>
+      ${rose(50, 61, 2.6, a)}`,
+  },
+  goddess: {
+    name: 'Grecian goddess',
+    f: '#F3EAD7', a: GOLD,
+    draw: (f, a, line) => `
+      <path d="M40 58 L60 58 Q68 104 72 150 Q50 155 28 150 Q32 104 40 58 Z" fill="${f}" ${line}/>
+      <path d="M44 62 Q42 110 38 150 M50 62 L50 153 M56 62 Q58 110 62 150" fill="none" stroke="${INK}" stroke-width=".7" opacity=".45"/>
+      <path d="M38 36 L58 24 Q63 26 62 34 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>
+      <path d="M41 40 Q52 34 60 30 M40 47 Q52 40 61 37" fill="none" stroke="${INK}" stroke-width=".7" opacity=".5"/>
+      <path d="M39 55 Q50 58 61 55 L61 60 Q50 63 39 60 Z" fill="${a}" stroke="${INK}" stroke-width="1"/>`,
+  },
+  polka: {
+    name: 'Polka swing',
+    f: '#E2453C', a: '#FFFFFF',
+    draw: (f, a, line) => `
+      <path d="M40 58 L60 58 Q86 90 84 118 Q50 126 16 118 Q14 90 40 58 Z" fill="${f}" ${line}/>
+      ${[[30, 96], [46, 104], [62, 96], [74, 110], [26, 110], [52, 84], [38, 80], [66, 82], [50, 116]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="${a}"/>`).join('')}
+      <path d="M38 33 Q50 38 62 33 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>
+      <path d="M38 33 L34 26 M62 33 L66 26" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M39 56 Q50 59 61 56 L61 61 Q50 64 39 61 Z" fill="${INK}"/>`,
+  },
+  halter: {
+    name: 'Navy halter',
+    f: '#26386B', a: '#B9C6E8',
+    draw: (f, a, line) => `
+      <path d="M40 58 L60 58 Q63 104 66 150 Q50 154 34 150 Q37 104 40 58 Z" fill="${f}" ${line}/>
+      <path d="M40 34 L50 22 L60 34 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>
+      <path d="M50 24 L50 58" stroke="${a}" stroke-width="1"/>
+      <path d="M39 57 Q50 60 61 57" fill="none" stroke="${a}" stroke-width="1.8"/>
+      <path d="M58 100 L64 150" stroke="${a}" stroke-width=".9"/>`,
+  },
+  boho: {
+    name: 'Boho tiers',
+    f: '#D9895B', a: '#F3D3B5',
+    draw: (f, a, line) => `
+      ${[[58, 86, 40, 60, 34, 66], [86, 116, 34, 66, 26, 74], [116, 150, 26, 74, 16, 84]].map(([y1, y2, x1, x2, x3, x4], i) => `<path d="M${x1} ${y1} L${x2} ${y1} L${x4} ${y2} Q50 ${y2 + 5} ${x3} ${y2} Z" fill="${i % 2 ? a : f}" ${line}/>`).join('')}
+      <path d="M38 36 Q50 42 62 36 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>
+      <path d="M38 36 Q30 34 28 44 Q34 46 39 44 M62 36 Q70 34 72 44 Q66 46 61 44" fill="${a}" ${line}/>
+      <path d="M50 40 L50 50" stroke="${INK}" stroke-width=".9"/>`,
+  },
+  hibiscus: {
+    name: 'Hibiscus sheath',
+    f: '#F79A3E', a: '#E5306B',
+    draw: (f, a, line) => `
+      <path d="M39 33 Q50 29 61 33 L64 128 Q50 132 36 128 Z" fill="${f}" ${line}/>
+      ${[[45, 50], [56, 76], [44, 100], [57, 118]].map(([x, y]) => flower(x, y, 3.4, a)).join('')}
+      <path d="M41 34 L43 25 M59 34 L57 25" stroke="${INK}" stroke-width="1"/>
+      <path d="M58 106 L62 128" stroke="${INK}" stroke-width=".9"/>`,
+  },
+  velvet: {
+    name: 'Velvet off-shoulder',
+    f: '#7C1F3C', a: '#A8455F',
+    draw: (f, a, line) => `
+      <path d="M40 60 L60 60 Q74 104 78 150 Q50 156 22 150 Q26 104 40 60 Z" fill="${f}" ${line}/>
+      <path d="M46 64 Q44 110 40 150 M56 64 Q58 110 62 150" fill="none" stroke="${a}" stroke-width="1.4" opacity=".8"/>
+      <path d="M26 36 Q50 44 74 36 L70 44 Q62 42 61 48 L61 60 Q50 63 39 60 L39 48 Q38 42 30 44 Z" fill="${f}" ${line}/>
+      <path d="M28 38 Q50 46 72 38" fill="none" stroke="${a}" stroke-width="1.6"/>`,
+  },
+  sequin: {
+    name: 'Silver sequin',
+    f: '#C7CBD6', a: '#FFFFFF',
+    draw: (f, a, line) => `
+      <path d="M39 33 Q50 29 61 33 L66 98 Q50 102 34 98 Z" fill="${f}" ${line}/>
+      ${Array.from({ length: 22 }, (_, i) => `<circle cx="${40 + (i * 7) % 22}" cy="${38 + Math.floor(i / 3) * 8.6}" r="1.1" fill="${a}" stroke="${INK}" stroke-width=".4"/>`).join('')}
+      <path d="M42 34 L42 24 M58 34 L58 24" stroke="${INK}" stroke-width=".8"/>
+      <path d="M58 40 l1.4 3 3 .4 -2.2 2.1 .5 3 -2.7 -1.4 -2.7 1.4 .5 -3 -2.2 -2.1 3 -.4 z" fill="#FFFFFF" stroke="${INK}" stroke-width=".6"/>`,
+  },
+  gingham: {
+    name: 'Gingham picnic',
+    f: '#C6B7EA', a: '#8F7BC9',
+    draw: (f, a, line) => `
+      <path d="M40 58 L60 58 Q80 94 80 124 Q50 130 20 124 Q20 94 40 58 Z" fill="${f}" ${line}/>
+      ${[68, 78, 88, 98, 108, 118].map((y) => { const hw = 10 + ((y - 58) / 66) * 20; return `<path d="M${(50 - hw + 1).toFixed(1)} ${y} L${(50 + hw - 1).toFixed(1)} ${y}" stroke="${a}" stroke-width="2" opacity=".55"/>`; }).join('')}
+      ${[30, 38, 46, 54, 62, 70].map((x) => `<path d="M${x} 62 L${x + (x - 50) * 0.25} 124" stroke="${a}" stroke-width="2" opacity=".55"/>`).join('')}
+      <path d="M38 36 Q50 40 62 36 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>
+      <path d="M38 36 Q34 30 38 26 Q42 30 40 36 M62 36 Q66 30 62 26 Q58 30 60 36" fill="${a}" stroke="${INK}" stroke-width=".9"/>`,
+  },
+  cape: {
+    name: 'Sage cape',
+    f: '#A9C2A0', a: '#D9E6D2',
+    draw: (f, a, line) => `
+      <path d="M34 36 Q18 70 22 112 Q34 104 40 64 M66 36 Q82 70 78 112 Q66 104 60 64" fill="${a}" fill-opacity=".85" stroke="${INK}" stroke-width="1"/>
+      <path d="M40 58 L60 58 Q68 104 70 150 Q50 155 30 150 Q32 104 40 58 Z" fill="${f}" ${line}/>
+      <path d="M38 33 Q50 38 62 33 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>
+      <path d="M34 34 Q50 42 66 34" fill="none" stroke="${INK}" stroke-width="1.2"/>`,
+  },
+  peplum: {
+    name: 'Mint peplum',
+    f: '#9FE0C6', a: '#5FB596',
+    draw: (f, a, line) => `
+      <path d="M41 66 L59 66 Q61 104 62 140 Q50 143 38 140 Q39 104 41 66 Z" fill="${f}" ${line}/>
+      <path d="M39 58 L61 58 Q74 64 76 74 Q50 80 24 74 Q26 64 39 58 Z" fill="${f}" ${line}/>
+      <path d="M32 70 q2 4 0 6 M42 70 q1 5 0 8 M58 70 q-1 5 0 8 M68 70 q-2 4 0 6" fill="none" stroke="${a}" stroke-width="1"/>
+      <path d="M38 33 Q50 29 62 33 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>
+      <path d="M39 33 L35 26 M61 33 L65 26" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`,
+  },
+  bubble: {
+    name: 'Lilac bubble',
+    f: '#C9A6E8', a: '#9B6FCB',
+    draw: (f, a, line) => `
+      <path d="M39 58 L61 58 Q82 70 80 92 Q78 106 64 104 Q50 110 36 104 Q22 106 20 92 Q18 70 39 58 Z" fill="${f}" ${line}/>
+      <path d="M36 104 Q38 96 36 88 M50 108 L50 96 M64 104 Q62 96 64 88" fill="none" stroke="${a}" stroke-width="1.1"/>
+      <path d="M38 33 Q50 29 62 33 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>
+      <path d="M38 56 Q50 60 62 56" fill="none" stroke="${a}" stroke-width="2.2"/>
+      ${rose(60, 57, 2.6, a)}`,
+  },
+  lace: {
+    name: 'Champagne lace',
+    f: '#EAD7B7', a: '#C7A878',
+    draw: (f, a, line) => `
+      <path d="M40 58 L60 58 Q74 96 76 132 Q50 138 24 132 Q26 96 40 58 Z" fill="${f}" ${line}/>
+      ${Array.from({ length: 10 }, (_, i) => `<path d="M${25 + i * 5.2} 131 q2.6 5 5.2 0" fill="none" stroke="${INK}" stroke-width=".8"/>`).join('')}
+      ${[[38, 90], [50, 100], [62, 90], [44, 116], [56, 116]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="${a}" stroke-width="1"/><circle cx="${x}" cy="${y}" r="1" fill="${a}"/>`).join('')}
+      <path d="M38 33 Q50 29 62 33 L61 58 Q50 61 39 58 Z" fill="${f}" ${line}/>
+      <path d="M38 33 L34 50 M62 33 L66 50" stroke="${a}" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      <path d="M39 57 Q50 60 61 57" fill="none" stroke="${a}" stroke-width="1.6"/>`,
+  },
 };
 const STYLE_KEYS = Object.keys(STYLES);
 const BRIDE = {
@@ -183,33 +329,95 @@ const BRIDE = {
     <path d="M39 58 L61 58 Q94 98 89 150 Q50 160 11 150 Q6 98 39 58 Z" fill="${f}" ${line}/>
     <path d="M24 120 Q50 130 76 120 M16 140 Q50 151 84 140" fill="none" stroke="${INK}" stroke-width=".8" opacity=".5"/>
     <path d="${STRAPLESS}" fill="${f}" ${line}/>
-    ${flower(46, 70, 3.4, PINK)}${flower(54, 72, 3.4, '#F7A8C8')}${flower(50, 77, 3, PINK)}
+    ${flower(46, 70, 3.4, a)}${flower(54, 72, 3.4, '#F7A8C8')}${flower(50, 77, 3, a)}
     <path d="M50 98 l3 6 6.6 1 -4.8 4.6 1.2 6.6 -6 -3.2 -6 3.2 1.2 -6.6 -4.8 -4.6 6.6 -1 z" fill="${GOLD}" stroke="${INK}" stroke-width="1"/>`,
 };
 
+// Repeat rounds: once every style hangs in the closet, styles come back in a
+// new colourway, so no two hangers ever match.
+const COLOURWAYS = [
+  { name: 'rose', f: '#F4A6B8', a: '#C94F75' },
+  { name: 'ocean', f: '#6FA8DC', a: '#2F5F98' },
+  { name: 'marigold', f: '#F4B942', a: '#B9771A' },
+  { name: 'mint', f: '#9EDDC0', a: '#3E9A74' },
+  { name: 'lavender', f: '#B9A3E3', a: '#6E50B0' },
+  { name: 'coral', f: '#F48A7A', a: '#B8473A' },
+  { name: 'midnight', f: '#3A3F6B', a: '#9CA6E0' },
+  { name: 'blush', f: '#F7D1DA', a: '#D17A93' },
+  { name: 'jade', f: '#3FA88B', a: '#1E6B56' },
+  { name: 'plum', f: '#8E4C8F', a: '#D7A6D8' },
+];
 function hash(str) {
   let h = 2166136261;
   for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return h >>> 0;
 }
 
-export function dressStyle(id, state = 'approved') {
-  if (state === 'won') return BRIDE.name;
-  return STYLES[STYLE_KEYS[hash(id) % STYLE_KEYS.length]].name;
+// Gives each dress in the closet its own look number. Pass the ids in closet
+// order (oldest submission first) so earlier dresses keep their look when
+// new ones arrive. Looks 0..29 are the 30 styles; 30 and up are the same
+// styles in new colourways. Every id gets a different look.
+export function closetLooks(ids) {
+  const n = STYLE_KEYS.length;
+  const taken = new Set();
+  const out = new Map();
+  for (const id of ids) {
+    if (out.has(id)) continue;
+    const round = Math.floor(taken.size / n);
+    const start = hash(id) % n;
+    let look = null;
+    for (let k = 0; k < n && look == null; k++) {
+      const candidate = round * n + ((start + k) % n);
+      if (!taken.has(candidate)) look = candidate;
+    }
+    taken.add(look);
+    out.set(id, look);
+  }
+  return out;
+}
+
+function lookOf(id, look) {
+  const n = STYLE_KEYS.length;
+  const l = Number.isInteger(look) && look >= 0 ? look : hash(id) % n;
+  const style = STYLES[STYLE_KEYS[l % n]];
+  const round = Math.floor(l / n);
+  if (round === 0) return { name: style.name, f: style.f, a: style.a, draw: style.draw, l };
+  const cw = COLOURWAYS[((l % n) * 3 + round - 1) % COLOURWAYS.length];
+  return { name: `${style.name}, ${cw.name}`, f: cw.f, a: cw.a, draw: style.draw, l };
+}
+
+// A win turns the dress into a bride's gown. The bouquet keeps the colours
+// and the name of the dress it replaced, so every gown is different too.
+function brideOf(lk) {
+  return { name: `${BRIDE.name} (${lk.name})`, a: lk.f === '#FFFFFF' ? PINK : lk.f, b: lk.a };
+}
+
+// look: optional number from closetLooks(). Without it the style comes from the id.
+export function dressStyle(id, state = 'approved', look) {
+  const lk = lookOf(id, look);
+  if (state === 'won') return brideOf(lk).name;
+  return lk.name;
 }
 
 const HANGER = `<path d="M50 3 q7 0 7 6.5 q0 5 -7 7.5 v4" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
   <path d="M22 31 L50 20 L78 31" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-// state: 'approved' | 'pending' | 'won' | 'returned'
-export function dressSvg(id, state = 'approved') {
-  const h = hash(id);
-  const style = state === 'won' ? BRIDE : STYLES[STYLE_KEYS[h % STYLE_KEYS.length]];
+// state: 'approved' | 'pending' | 'won' | 'returned'; look: optional, from closetLooks()
+export function dressSvg(id, state = 'approved', look) {
+  const lk = lookOf(id, look);
   const sketch = state === 'pending' || state === 'returned';
   const line = `stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"${sketch ? ' stroke-dasharray="3 3"' : ''}`;
-  let body = style.draw(sketch ? 'none' : style.f, sketch ? 'none' : style.a, line);
+  let name = lk.name;
+  let body;
+  if (state === 'won') {
+    const br = brideOf(lk);
+    name = br.name;
+    body = BRIDE.draw(BRIDE.f, br.a, line).replace(/#F7A8C8/g, br.b);
+  } else {
+    body = lk.draw(sketch ? 'none' : lk.f, sketch ? 'none' : lk.a, line);
+  }
   if (sketch) body = body.replace(/fill="(?!none)[^"]*"/g, 'fill="none"');
-  return `<svg viewBox="0 0 100 162" class="dress-svg${sketch ? ' sketch' : ''}" role="img" aria-label="${style.name} dress">
+  return `<svg viewBox="0 0 100 162" class="dress-svg${sketch ? ' sketch' : ''}" role="img" aria-label="${name} dress">
   ${HANGER}${body}
   ${state === 'pending' ? '<text x="50" y="142" text-anchor="middle" class="dress-note">at the tailor</text>' : ''}
   ${state === 'returned' ? '<text x="50" y="142" text-anchor="middle" class="dress-note">needs a fix</text>' : ''}

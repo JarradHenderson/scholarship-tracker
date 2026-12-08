@@ -25,13 +25,16 @@ GitHub Pages (docs/)  ──►  AWS Lambda Function URL (backend/)  ──►  
                                    └──►  S3 bucket (proof files, private)
 ```
 
-- `docs/` is the static dashboard. With no API URL set in `docs/config.js`, it runs in demo mode with sample data stored in the browser.
+- `web/` is the dashboard source: React with the [Astryx](https://www.npmjs.com/package/@astryxdesign/core) design system and a custom "Closet" theme (`web/src/themes/closet`). `npm run build` in `web/` writes the static site to `docs/`, which GitHub Pages serves. Commit `docs/` after each build.
+- With no API URL set in `docs/config.js` (source: `web/public/config.js`), it runs in demo mode with sample data stored in the browser.
 - `backend/src/` is a dependency-free Node.js Lambda. It handles logins, reads and writes the sheet, signs S3 upload links and reads scholarship pages.
-- `docs/js/ledger.js` holds the money rules. The browser and the Lambda share this one file.
+- `web/src/lib/ledger.js` holds the money rules. The browser and the Lambda share this one file.
 
 ## Try it now
 
 Open `docs/index.html` through any static server, for example `npx serve docs`, and sign in with the demo buttons.
+
+To change the dashboard: `cd web && npm install && npm run dev`. To change the theme, edit `web/src/themes/closet/closetTheme.ts`, then run `npx astryx theme build src/themes/closet/closetTheme.ts`.
 
 ## Set it up for real
 

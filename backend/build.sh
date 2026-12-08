@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf dist && mkdir -p dist/pkg
 cp src/*.mjs dist/pkg/
-cp ../docs/js/ledger.js dist/pkg/ledger.js
-cp ../docs/js/starter.js dist/pkg/starter.js
+cp ../web/src/lib/ledger.js dist/pkg/ledger.js
+cp ../web/src/lib/starter.js dist/pkg/starter.js
 cat > dist/pkg/package.json <<'JSON'
 { "type": "module" }
 JSON

@@ -1,5 +1,5 @@
 // Talks to the Lambda API, or to a local demo store when no API URL is set.
-import { CONFIG } from '../config.js';
+import { CONFIG } from './config.js';
 import {
   SCHOLARSHIP_COLUMNS, DEFAULT_SETTINGS, RULES, buildView, applyUpdate, httpError, newId, toggleCheer,
 } from './ledger.js';
